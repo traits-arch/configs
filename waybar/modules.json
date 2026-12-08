@@ -57,7 +57,8 @@
         "interval": 1,
         "format": "{}",
         "hide-empty-text": true,
-        "tooltip": true
+        "tooltip": true,
+        "on-click": "playerctl play"
     },
     "battery": {
         "states": {
