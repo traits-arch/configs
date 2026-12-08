@@ -16,14 +16,43 @@
             "default": ""
         }
     },
-            "custom/app": {
-        "exec": "~/.config/waybar/scripts/app_icon.sh",
+    "group/island": {
+        "orientation": "horizontal",
+        "drawer": {
+            "transition-duration": 350,
+            "transition-left-to-right": true,
+            "children-class": "island-child"
+        },
+        "modules": [
+            "custom/clock",
+            "custom/network",
+            "custom/app"
+        ]
+    },
+    "custom/network": {
+        "exec": "if playerctl status 2>/dev/null | grep -q 'Playing'; then echo ''; else nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | grep -q '^yes' && echo '' || echo '  '; fi",
+        "interval": 2,
+        "format": "{}",
+        "hide-empty-text": true,
+        "tooltip": true,
+        "tooltip-format": "Network Settings",
+        "on-click": "nm-connection-editor"
+    },
+    "custom/clock": {
+        "exec": "bash -c 'if playerctl status 2>/dev/null | grep -q Playing; then jq -nc \"{text:\\\"\\\"}\"; else T=$(date +%I:%M); H=$(date +\"%Y %B\"); D=$(date +%-d); C=$(cal | tail -n +2 | sed -E \"s/(^|[^0-9])($D)([^0-9]|$)/\\1<span color=\\\"#ffffff\\\"><b><u>\\2<\\/u><\\/b><\\/span>\\3/\"); jq -nc --arg t \"$T\" --arg tt \"<big><b>$H</b></big>\\n<tt><small>$C</small></tt>\" \"{text:\\$t, tooltip:\\$tt}\"; fi'",
+        "return-type": "json",
         "interval": 1,
         "format": "{}",
+        "hide-empty-text": true,
+        "tooltip": true
+    },
+    "custom/app": {
+        "exec": "if playerctl status 2>/dev/null | grep -q 'Playing'; then echo ''; else ~/.config/waybar/scripts/app_icon.sh; fi",
+        "interval": 1,
+        "format": "{}",
+        "hide-empty-text": true,
         "tooltip": false
     },
-
-
     "group/stats": {
         "orientation": "horizontal",
         "modules": [
@@ -49,16 +78,6 @@
         "on-click": "pavucontrol",
         "scroll-step": 5
     },
-    "network": {
-        "interval": 2,
-        "format-wifi": "",
-        "format-alt": " {signalStrength}%",
-        "format-ethernet": "  ",
-        "tooltip-format": "{essid} ({signalStrength}%) - {bandwidthDownBytes}",
-        "format-linked": "  ",
-        "format-disconnected": "  ",
-        "on-click": "nm-connection-editor"
-    },
     "cpu": {
         "format": "<span color='#8a8787'>CPU</span> <b>{usage}%</b>",
         "tooltip": true,
@@ -80,22 +99,6 @@
         "format-charging": "<span color='#8a8787'>BAT</span> <b>{capacity}% </b>",
         "format-plugged": "<span color='#8a8787'>BAT</span> <b>{capacity}%</b>",
         "format-alt": "<span color='#8a8787'>BAT</span> <b>{time}</b>"
-    },
-    "clock": {
-        "format": "{:%I:%M}",
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
-        "calendar": {
-            "mode": "month",
-            "mode-mon-col": 3,
-            "weeks-pos": "right",
-            "on-scroll": 1,
-            "format": {
-                "months": "<span color='#ffffff'><b>{}</b></span>",
-                "weeks": "<span color='#dedad9'><b>W{}</b></span>",
-                "weekdays": "<span color='#8a8787'><b>{}</b></span>",
-                "today": "<span color='#ffffff'><b><u>{}</u></b></span>"
-            }
-        }
     },
     "actions": {
         "on-scroll-up": "shift_up",
@@ -122,12 +125,13 @@
         "escape": true
     },
     "custom/media": {
-        "format": "{text}",
-        "max-length": 35,
+        "format": "{}",
+        "max-length": 45,
         "interval": 1,
+        "hide-empty-text": true,
         "tooltip": false,
         "escape": true,
-        "exec": "if playerctl status 2>/dev/null | grep -q 'Playing'; then URL=$(playerctl metadata xesam:url 2>/dev/null); TITLE=$(playerctl metadata title 2>/dev/null); ICON=\"  \"; [[ \"$URL\" =~ youtube || \"$TITLE\" =~ YouTube ]] && ICON=\"  \"; [[ \"$URL\" =~ reddit || \"$TITLE\" =~ Reddit ]] && ICON=\"  \"; [[ \"$URL\" =~ spotify || \"$TITLE\" =~ Spotify ]] && ICON=\"\"; [[ \"$URL\" =~ monochrome || \"$TITLE\" =~ Monochrome ]] && ICON=\"\"; echo \" │ $ICON $(playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null)\"; fi",
+        "exec": "if playerctl status 2>/dev/null | grep -q 'Playing'; then URL=$(playerctl metadata xesam:url 2>/dev/null); TITLE=$(playerctl metadata title 2>/dev/null); PLAYER=$(playerctl -l 2>/dev/null | head -n1); ICON=\"  \"; [[ \"$URL\" =~ youtube || \"$TITLE\" =~ YouTube ]] && ICON=\"  \"; [[ \"$URL\" =~ reddit || \"$TITLE\" =~ Reddit ]] && ICON=\"  \"; [[ \"$URL\" =~ spotify || \"$TITLE\" =~ Spotify || \"$PLAYER\" =~ spotify ]] && ICON=\"\"; [[ \"$URL\" =~ monochrome || \"$TITLE\" =~ Monochrome ]] && ICON=\"\"; echo \"$ICON  $(playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null)\"; fi",
         "on-click": "playerctl play-pause",
         "on-click-right": "~/scripts/mono.sh",
         "smooth-scrolling-threshold": 20.0,
@@ -137,4 +141,3 @@
         "on-scroll-down": "~/scripts/planner.sh down"
     }
 }
-

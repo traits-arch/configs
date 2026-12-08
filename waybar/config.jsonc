@@ -12,9 +12,7 @@
     ],
 
     "modules-center": [
-        "network",
-        "clock",
-        "custom/app",
+        "group/island",
         "custom/media"
     ],
 

@@ -31,51 +31,48 @@ window#waybar {
     color: #FFFFFF;
     border-radius: 20px;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 2px 28px;
+    padding: 2px 24px;
     margin: 1px 10px;
-    transition: all 0.3s ease-in-out;
+    transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-/* Rigid spacing inside the center pill */
-.modules-center #network {
-    padding: 2px 10px 2px 4px;
-    background: transparent;
-    color: #8a8787;
-    border-radius: 14px;
-}
-
-.modules-center #clock {
-    padding: 2px 12px;
+.modules-center #custom-clock {
+    padding: 2px 8px;
     background: transparent;
     color: #FFFFFF;
     border-radius: 14px;
     font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.island-child {
+     padding: 2px 12px;
+    margin-left: 8px; /* Adds clean gap between Clock -> WiFi and WiFi -> App */
+    background: transparent;
+    color: #8a8787;
+    border-radius: 14px;
+    transition: all 0.3s ease;
 }
 
 .modules-center #custom-app {
-    padding: 2px 6px 2px 10px;
-    background: transparent;
-    color: #8a8787;
+    padding: 2px 6px;
     font-size: 16px;
-    border-radius: 14px;
 }
 
 .modules-center #custom-media {
-    padding: 2px 4px 2px 4px;
+    padding: 2px 6px;
     background: transparent;
-    color: rgba(255, 255, 255, 0.85);
+    color: #FFFFFF;
     border-radius: 14px;
+    transition: all 0.3s ease;
 }
 
-/* Subtle hover states inside the center pill */
-.modules-center #network:hover,
-.modules-center #clock:hover,
-.modules-center #window:hover,
+.modules-center #custom-network:hover,
+.modules-center #custom-clock:hover,
+.modules-center #custom-app:hover,
 .modules-center #custom-media:hover {
     background: rgba(255, 255, 255, 0.14);
     color: #FFFFFF;
-    margin: 0;
-    padding: 2px 10px;
 }
 
 /* Boxed / Pill Workspaces Toggle */
