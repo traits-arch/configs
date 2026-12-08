@@ -45,16 +45,21 @@ window#waybar {
     transition: all 0.3s ease;
 }
 
+/* Spaced hover-revealed icons inside center pill */
 .island-child {
-     padding: 2px 12px;
-    margin-left: 8px; /* Adds clean gap between Clock -> WiFi and WiFi -> App */
+    padding: 2px 12px;
+    margin-left: 10px;
     background: transparent;
     color: #8a8787;
     border-radius: 14px;
     transition: all 0.3s ease;
 }
 
-.modules-center #custom-app {
+.modules-center #custom-network {
+    padding: 2px 6px;
+}
+
+.modules-center #battery {
     padding: 2px 6px;
     font-size: 16px;
 }
@@ -69,18 +74,34 @@ window#waybar {
 
 .modules-center #custom-network:hover,
 .modules-center #custom-clock:hover,
-.modules-center #custom-app:hover,
+.modules-center #battery:hover,
 .modules-center #custom-media:hover {
     background: rgba(255, 255, 255, 0.14);
     color: #FFFFFF;
 }
 
-/* Boxed / Pill Workspaces Toggle */
-#workspaces {
+/* Left Workspaces + Active App Icon Pill */
+#ws {
     background-color: rgba(10, 10, 10, 0.94);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 18px;
-    padding: 2px 4px;
+    padding: 2px 6px;
+    margin-left: 4px;
+}
+
+#ws #custom-app {
+    background: #FFFFFF;
+    color: #000000;
+    border-radius: 14px;
+    padding: 2px 14px 2px 12px;
+    margin: 2px 4px 2px 2px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+#workspaces {
+    background: transparent;
+    padding: 0;
 }
 
 #workspaces button {
@@ -90,15 +111,15 @@ window#waybar {
     border: none;
     color: rgba(255, 255, 255, 0.45);
     border-radius: 14px;
-    padding: 2px 11px 2px 9px;
+    padding: 2px 10px 2px 8px;
     margin: 2px;
     transition: all 0.2s ease;
 }
 
 #workspaces button.active {
-    background: #FFFFFF;
-    color: #000000;
-    padding: 2px 16px 2px 14px;
+    background: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+    padding: 2px 10px 2px 8px;
 }
 
 #workspaces button:hover {
@@ -122,7 +143,7 @@ window#waybar {
     background: #FFFFFF;
 }
 
-/* Unified CPU | RAM | BAT Pill */
+/* Unified CPU | RAM Pill */
 #stats {
     background-color: rgba(10, 10, 10, 0.94);
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -132,8 +153,7 @@ window#waybar {
 }
 
 #stats #cpu,
-#stats #memory,
-#stats #battery {
+#stats #memory {
     background: transparent;
     color: #FFFFFF;
     padding: 2px 10px;
@@ -141,8 +161,7 @@ window#waybar {
 }
 
 #stats #cpu:hover,
-#stats #memory:hover,
-#stats #battery:hover {
+#stats #memory:hover {
     background: rgba(255, 255, 255, 0.14);
     color: #FFFFFF;
     padding: 2px 10px;

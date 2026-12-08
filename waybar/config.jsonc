@@ -8,7 +8,7 @@
 
     "modules-left": [
         "custom/arch",
-        "niri/workspaces"
+        "group/ws"
     ],
 
     "modules-center": [

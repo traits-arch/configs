@@ -5,6 +5,19 @@
         "tooltip-format": "Fedora",
         "on-click": "alacritty -e /home/xal/.config/rofi/powermenu/type-4/powermenu.sh"
     },
+    "group/ws": {
+        "orientation": "horizontal",
+        "modules": [
+            "custom/app",
+            "niri/workspaces"
+        ]
+    },
+    "custom/app": {
+        "exec": "~/.config/waybar/scripts/app_icon.sh",
+        "interval": 1,
+        "format": "{}",
+        "tooltip": false
+    },
     "niri/workspaces": {
         "disable-scroll": true,
         "all-outputs": true,
@@ -26,7 +39,7 @@
         "modules": [
             "custom/clock",
             "custom/network",
-            "custom/app"
+            "battery"
         ]
     },
     "custom/network": {
@@ -46,19 +59,22 @@
         "hide-empty-text": true,
         "tooltip": true
     },
-    "custom/app": {
-        "exec": "if playerctl status 2>/dev/null | grep -q 'Playing'; then echo ''; else ~/.config/waybar/scripts/app_icon.sh; fi",
-        "interval": 1,
-        "format": "{}",
-        "hide-empty-text": true,
-        "tooltip": false
+    "battery": {
+        "states": {
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "{icon}",
+        "format-charging": "",
+        "format-plugged": "",
+        "tooltip-format": "Battery: {capacity}% ({time})",
+        "format-icons": ["", "", "", "", ""]
     },
     "group/stats": {
         "orientation": "horizontal",
         "modules": [
             "cpu",
-            "memory",
-            "battery"
+            "memory"
         ]
     },
     "pulseaudio": {
@@ -89,16 +105,6 @@
         "format": "<span color='#8a8787'>RAM</span> <b>{}%</b>",
         "tooltip": true,
         "on-click": "alacritty -e htop --sort-key=PERCENT_MEM"
-    },
-    "battery": {
-        "states": {
-            "warning": 30,
-            "critical": 15
-        },
-        "format": "<span color='#8a8787'>BAT</span> <b>{capacity}%</b>",
-        "format-charging": "<span color='#8a8787'>BAT</span> <b>{capacity}% </b>",
-        "format-plugged": "<span color='#8a8787'>BAT</span> <b>{capacity}%</b>",
-        "format-alt": "<span color='#8a8787'>BAT</span> <b>{time}</b>"
     },
     "actions": {
         "on-scroll-up": "shift_up",
