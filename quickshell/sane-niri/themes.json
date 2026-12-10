@@ -1,0 +1,74 @@
+{
+  "crimson-katana": {
+    "wallpaper": "wallhaven-0we3m7_1920x1200.png",
+    "surface": "#E6111113",
+    "border": "#33FFFFFF",
+    "accent": "#E62E2D",
+    "text": "#F4F4F5",
+    "muted": "#71717A"
+  },
+  "slate-rose": {
+    "wallpaper": "wallhaven-3q5953_1920x1200.png",
+    "surface": "#E6161822",
+    "border": "#33F08CA7",
+    "accent": "#F08CA7",
+    "text": "#ECEFF4",
+    "muted": "#8189A9"
+  },
+  "magenta-sun": {
+    "wallpaper": "wallhaven-6lml66_1920x1200.png",
+    "surface": "#E60F1A2B",
+    "border": "#40FF1E6E",
+    "accent": "#FF1E6E",
+    "text": "#F8FAFC",
+    "muted": "#7B93B8"
+  },
+  "mono-wave": {
+    "wallpaper": "wallhaven-7jwp69_1920x1200.png",
+    "surface": "#E618181B",
+    "border": "#2EFFFFFF",
+    "accent": "#E4E4E7",
+    "text": "#FAFAFA",
+    "muted": "#71717A"
+  },
+  "manga-ink": {
+    "wallpaper": "wallhaven-7jwy3o_1920x1200.png",
+    "surface": "#F0121212",
+    "border": "#4D000000",
+    "accent": "#FFFFFF",
+    "text": "#F5F5F5",
+    "muted": "#737373"
+  },
+  "void-glow": {
+    "wallpaper": "wallhaven-9orq98_1920x1080.png",
+    "surface": "#E60A0A0C",
+    "border": "#26FFFFFF",
+    "accent": "#E2E8F0",
+    "text": "#FFFFFF",
+    "muted": "#64748B"
+  },
+  "quasar-gold": {
+    "wallpaper": "wallhaven-d82j7g_1920x1200.png",
+    "surface": "#E60E0C0A",
+    "border": "#33E2B378",
+    "accent": "#E2B378",
+    "text": "#FAF5EE",
+    "muted": "#8C7A65"
+  },
+  "baroque-bloom": {
+    "wallpaper": "wallhaven-gwdlm7_1920x1200.png",
+    "surface": "#E6131114",
+    "border": "#33C7A26B",
+    "accent": "#D495A2",
+    "text": "#F2EAE4",
+    "muted": "#8E7F85"
+  },
+  "blood-mask": {
+    "wallpaper": "wallhaven-gwmzxe_1920x1200.png",
+    "surface": "#E6120B0C",
+    "border": "#40C92424",
+    "accent": "#C92424",
+    "text": "#F5ECEC",
+    "muted": "#826868"
+  }
+}

@@ -138,7 +138,7 @@
         "hide-empty-text": true,
         "tooltip": false,
         "escape": true,
-        "exec": "if playerctl status 2>/dev/null | grep -q 'Playing'; then URL=$(playerctl metadata xesam:url 2>/dev/null); TITLE=$(playerctl metadata title 2>/dev/null); PLAYER=$(playerctl -l 2>/dev/null | head -n1); ICON=\"  \"; [[ \"$URL\" =~ youtube || \"$TITLE\" =~ YouTube ]] && ICON=\"  \"; [[ \"$URL\" =~ reddit || \"$TITLE\" =~ Reddit ]] && ICON=\"  \"; [[ \"$URL\" =~ spotify || \"$TITLE\" =~ Spotify || \"$PLAYER\" =~ spotify ]] && ICON=\"\"; [[ \"$URL\" =~ monochrome || \"$TITLE\" =~ Monochrome ]] && ICON=\"\"; echo \"$ICON  $(playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null)\"; fi",
+        "exec": "if playerctl status 2>/dev/null | grep -q 'Playing'; then URL=$(playerctl metadata xesam:url 2>/dev/null); TITLE=$(playerctl metadata title 2>/dev/null); PLAYER=$(playerctl -l 2>/dev/null | head -n1); ICON=\"\"; [[ \"$URL\" =~ youtube || \"$TITLE\" =~ YouTube ]] && ICON=\"\"; [[ \"$URL\" =~ reddit || \"$TITLE\" =~ Reddit ]] && ICON=\"\"; [[ \"$URL\" =~ spotify || \"$TITLE\" =~ Spotify || \"$PLAYER\" =~ spotify ]] && ICON=\"\"; [[ \"$URL\" =~ monochrome || \"$TITLE\" =~ Monochrome ]] && ICON=\"\"; echo \"$ICON  $(playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null)\"; fi",
         "on-click": "playerctl play-pause",
         "on-click-right": "~/scripts/mono.sh",
         "smooth-scrolling-threshold": 20.0,
