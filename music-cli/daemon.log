@@ -64,3 +64,33 @@ Traceback (most recent call last):
   File "/usr/lib64/python3.14/asyncio/base_events.py", line 379, in serve_forever
     await self._serving_forever_fut
 asyncio.exceptions.CancelledError
+2026-12-09 17:26:19,672 - music_cli.platform.ipc - INFO - Unix socket server started at /home/xal/.config/music-cli/music-cli.sock
+2026-12-09 17:26:19,672 - __main__ - INFO - Daemon started, listening on /home/xal/.config/music-cli/music-cli.sock
+2026-12-09 17:26:20,007 - music_cli.player.ffplay - INFO - Starting playback: knives and pens
+2026-12-10 19:28:17,962 - __main__ - INFO - Stopping daemon...
+2026-12-10 19:28:17,963 - __main__ - INFO - Daemon stopped
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/xal/.local/lib/python3.14/site-packages/music_cli/daemon.py", line 459, in <module>
+    run_daemon()
+    ~~~~~~~~~~^^
+  File "/home/xal/.local/lib/python3.14/site-packages/music_cli/daemon.py", line 281, in run_daemon
+    asyncio.run(daemon.start())
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/asyncio/runners.py", line 205, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/usr/lib64/python3.14/asyncio/runners.py", line 128, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib64/python3.14/asyncio/base_events.py", line 720, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/home/xal/.local/lib/python3.14/site-packages/music_cli/daemon.py", line 141, in start
+    await self._ipc_server.serve_forever()
+  File "/home/xal/.local/lib/python3.14/site-packages/music_cli/platform/ipc.py", line 62, in serve_forever
+    await self._server.serve_forever()
+  File "/usr/lib64/python3.14/asyncio/base_events.py", line 379, in serve_forever
+    await self._serving_forever_fut
+asyncio.exceptions.CancelledError

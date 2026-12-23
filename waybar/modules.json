@@ -3,7 +3,7 @@
         "format": "󰮤",
         "tooltip": true,
         "tooltip-format": "Fedora",
-        "on-click": "alacritty -e /home/xal/.config/rofi/powermenu/type-4/powermenu.sh"
+        "on-click": "sh -c 'pkill -x swaync; pkill -x waybar; nohup qs -p /home/xal/.config/quickshell/sane-niri >/dev/null 2>&1 &'"
     },
     "group/ws": {
         "orientation": "horizontal",

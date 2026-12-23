@@ -1,0 +1,62 @@
+{
+  "main": {
+    "width": 945,
+    "height": 1136,
+    "x": 0,
+    "y": 0,
+    "prev_x": 0,
+    "prev_y": 0,
+    "maximized": false,
+    "visible": true,
+    "decorated": false,
+    "fullscreen": false
+  },
+  "reader-1-0": {
+    "width": 948,
+    "height": 1142,
+    "x": 0,
+    "y": 0,
+    "prev_x": 0,
+    "prev_y": 0,
+    "maximized": false,
+    "visible": true,
+    "decorated": false,
+    "fullscreen": false
+  },
+  "reader-2": {
+    "width": 942,
+    "height": 1132,
+    "x": 0,
+    "y": 0,
+    "prev_x": 0,
+    "prev_y": 0,
+    "maximized": false,
+    "visible": true,
+    "decorated": false,
+    "fullscreen": false
+  },
+  "reader-0": {
+    "width": 1920,
+    "height": 1200,
+    "x": 0,
+    "y": 0,
+    "prev_x": 0,
+    "prev_y": 0,
+    "maximized": false,
+    "visible": true,
+    "decorated": false,
+    "fullscreen": false
+  },
+  "reader-1": {
+    "width": 942,
+    "height": 1132,
+    "x": 0,
+    "y": 0,
+    "prev_x": 0,
+    "prev_y": 0,
+    "maximized": false,
+    "visible": true,
+    "decorated": false,
+    "fullscreen": false
+  }
+}

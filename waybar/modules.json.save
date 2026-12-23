@@ -1,0 +1,151 @@
+{
+    "custom/arch": {
+        "format": "󰮤",
+        "tooltip": true,
+        "tooltip-format": "Fedora",
+        "on-click": "sh -c 'pkill -x swaync; pkill -x waybar; nohup qs -p /home/xal/.config/quickshell/sane-niri >/dev/null 2>&1 &'"
+    },
+    "group/ws": {
+        "orientation": "horizontal",
+        "modules": [
+            "custom/app",
+            "niri/workspaces"
+        ]
+    },
+    "custom/app": {
+        "exec": "~/.config/waybar/scripts/app_icon.sh",
+        "interval": 1,
+        "format": "{}",
+        "tooltip": false
+    },
+    "niri/workspaces": {
+        "disable-scroll": true,
+        "all-outputs": true,
+        "warp-on-scroll": false,
+        "format": "{icon}",
+        "format-icons": {
+            "urgent": "",
+            "active": "",
+            "default": ""
+        }
+    },
+    "group/island": {
+        "orientation": "horizontal",
+        "drawer": {
+            "transition-duration": 350,
+            "transition-left-to-right": true,
+            "children-class": "island-child"
+        },
+        "modules": [
+            "custom/clock",
+            "custom/network",
+            "battery"
+        ]
+    },
+    "custom/network": {
+        "exec": "if playerctl status 2>/dev/null | grep -q 'Playing'; then echo ''; else nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | grep -q '^yes' && echo '' || echo '  '; fi",
+        "interval": 2,
+        "format": "{}",
+        "hide-empty-text": true,
+        "tooltip": true,
+        "tooltip-format": "Network Settings",
+        "on-click": "nm-connection-editor"
+    },
+    "custom/clock": {
+        "exec": "bash -c 'if playerctl status 2>/dev/null | grep -q Playing; then jq -nc \"{text:\\\"\\\"}\"; else T=$(date +%I:%M); H=$(date +\"%Y %B\"); D=$(date +%-d); C=$(cal | tail -n +2 | sed -E \"s/(^|[^0-9])($D)([^0-9]|$)/\\1<span color=\\\"#ffffff\\\"><b><u>\\2<\\/u><\\/b><\\/span>\\3/\"); jq -nc --arg t \"$T\" --arg tt \"<big><b>$H</b></big>\\n<tt><small>$C</small></tt>\" \"{text:\\$t, tooltip:\\$tt}\"; fi'",
+        "return-type": "json",
+        "interval": 1,
+        "format": "{}",
+        "hide-empty-text": true,
+        "tooltip": true,
+        "on-click": "playerctl play"
+    },
+    "battery": {
+        "states": {
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "{icon}",
+        "format-charging": "",
+        "format-plugged": "",
+        "tooltip-format": "Battery: {capacity}% ({time})",
+        "format-icons": ["", "", "", "", ""]
+    },
+    "group/stats": {
+        "orientation": "horizontal",
+        "modules": [
+            "cpu",
+            "memory"
+        ]
+    },
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "   Muted",
+        "format-bluetooth": "{icon} {volume}%",
+        "format-bluetooth_muted": "   Muted",
+        "format-icons": {
+            "headphone": "",
+            "hands-free": "",
+            "headset": "",
+            "phone": "",
+            "portable": "",
+            "car": "",
+            "default": ["", "", ""]
+        },
+        "on-click": "pavucontrol",
+        "scroll-step": 5
+    },
+    "cpu": {
+        "format": "<span color='#8a8787'>CPU</span> <b>{usage}%</b>",
+        "tooltip": true,
+        "tooltip-format": "<b>Total Usage: {usage}%</b>\n<tt>─────────────────────────────</tt>\n<tt>Core 0: {usage0}%  │ Core 8:  {usage8}%\nCore 1: {usage1}%  │ Core 9:  {usage9}%\nCore 2: {usage2}%  │ Core 10: {usage10}%\nCore 3: {usage3}%  │ Core 11: {usage11}%\nCore 4: {usage4}%  │ Core 12: {usage12}%\nCore 5: {usage5}%  │ Core 13: {usage13}%\nCore 6: {usage6}%  │ Core 14: {usage14}%\nCore 7: {usage7}%  │ Core 15: {usage15}%</tt>",
+        "on-click-right": "~/scripts/cycle_tuned.sh",
+        "on-click": "alacritty -e htop --sort-key=PERCENT_CPU"
+    },
+    "memory": {
+        "format": "<span color='#8a8787'>RAM</span> <b>{}%</b>",
+        "tooltip": true,
+        "on-click": "alacritty -e htop --sort-key=PERCENT_MEM"
+    },
+    "actions": {
+        "on-scroll-up": "shift_up",
+        "on-scroll-down": "shift_down"
+    },
+    "custom/notification": {
+        "tooltip": false,
+        "format": "{icon}",
+        "format-icons": {
+            "notification": "",
+            "none": "",
+            "dnd-notification": "",
+            "dnd-none": "",
+            "inhibited-notification": "",
+            "inhibited-none": "",
+            "dnd-inhibited-notification": "",
+            "dnd-inhibited-none": ""
+        },
+        "return-type": "json",
+        "exec-if": "which swaync-client",
+        "exec": "swaync-client -swb",
+        "on-click": "sleep 0.1 && swaync-client -t -sw",
+        "on-click-right": "sleep 0.1 && swaync-client -d -sw",
+        "escape": true
+    },
+    "custom/media": {
+        "format": "{}",
+        "max-length": 45,
+        "interval": 1,
+        "hide-empty-text": true,
+        "tooltip": false,
+        "escape": true,
+        "exec": "if playerctl status 2>/dev/null | grep -q 'Playing'; then URL=$(playerctl metadata xesam:url 2>/dev/null); TITLE=$(playerctl metadata title 2>/dev/null); PLAYER=$(playerctl -l 2>/dev/null | head -n1); ICON=\"\"; [[ \"$URL\" =~ youtube || \"$TITLE\" =~ YouTube ]] && ICON=\"\"; [[ \"$URL\" =~ reddit || \"$TITLE\" =~ Reddit ]] && ICON=\"\"; [[ \"$URL\" =~ spotify || \"$TITLE\" =~ Spotify || \"$PLAYER\" =~ spotify ]] && ICON=\"\"; [[ \"$URL\" =~ monochrome || \"$TITLE\" =~ Monochrome ]] && ICON=\"\"; echo \"$ICON  $(playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null)\"; fi",
+        "on-click": "playerctl play-pause",
+        "on-click-right": "~/scripts/mono.sh",
+        "smooth-scrolling-threshold": 20.0,
+        "on-scroll-left": "playerctl previous",
+        "on-scroll-right": "playerctl next",
+        "on-scroll-up": "~/scripts/planner.sh up",
+        "on-scroll-down": "~/scripts/planner.sh down"
+    }
+}
+	

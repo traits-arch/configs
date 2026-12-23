@@ -38,16 +38,16 @@ input {
 
 layout {
     // Spacing & Padding
-    gaps 8
+    gaps 10
      
     //transparent background for workspace
     background-color "#00000000"
     // Rounded Corners & Clipping
     // Focus Ring (black)
     focus-ring {
-        width 4
+        width 2
         active-color "#333232"
-        inactive-color "#FFFFFF"
+        inactive-color "#333232"
         
     }
     //tab-indicator {
@@ -190,39 +190,52 @@ hotkey-overlay {
 }
 
 //Spawn at startup
-spawn-at-startup "sh" "-c" "sleep 1 && hypridle"
+//spawn-at-startup "sh" "-c" "sleep 1 && hypridle"
 spawn-at-startup "/usr/libexec/polkit-mate-authentication-agent-1"
-spawn-at-startup "swaybg" "-m" "fill" "-i" "/home/xal/Downloads/wallhaven-0we3m7_1920x1200.png"
+//spawn-at-startup "swaybg" "-m" "fill" "-i" "/home/xal/Downloads/wallhaven-0we3m7_1920x1200.png"
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
-spawn-at-startup "waybar"
+spawn-at-startup "quickshell" "-p" "/home/xal/.config/quickshell/sane-niri"
+//spawn-at-startup "waybar"
 // ---------------------------------------------------------------------
 // KEYBINDINGS
 // ---------------------------------------------------------------------
 binds {
     // --- Application Launchers ---
     Mod+Return { spawn "alacritty"; }
-    Mod+D      { spawn "/home/xal/.config/rofi/launchers/type-7/launcher.sh"; }
-    Mod+E      { spawn "/home/xal/.config/rofi/powermenu/type-4/powermenu.sh"; }
+    Mod+D      { spawn "qs" "-p" "/home/xal/.config/quickshell/sane-niri" "ipc" "call" "launcher" "toggle"; }
+    Mod+E      { spawn "qs" "-p" "/home/xal/.config/quickshell/sane-niri" "ipc" "call" "power" "toggle"; }
     // --- Window Actions ---
     Mod+Q       { close-window; }
     Mod+F       { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
     Mod+V       { toggle-window-floating; }
-    Mod+L       { spawn "hyprlock";}
+    Mod+L       { spawn "qs" "-p" "/home/xal/.config/quickshell/sane-niri" "ipc" "call" "lockscreen" "lock"; }
     
     // Take an interactive screenshot of a selected area
     Mod+S { screenshot; }
 
     // Take a screenshot of the currently focused window
     Mod+Ctrl+W { screenshot-window; }
+    
+    //clipboard 
+    Mod+C { spawn "qs" "-p" "/home/xal/.config/quickshell/sane-niri" "ipc" "call" "clipboard" "toggle"; }
+    Mod+H { spawn "qs" "-p" "/home/xal/.config/quickshell/sane-niri" "ipc" "call" "picker" "toggleThemes"; }
+    Mod+W { spawn "qs" "-p" "/home/xal/.config/quickshell/sane-niri" "ipc" "call" "picker" "toggleWallpapers"; }
+
+    // record screen 
+    // Select a region and start recording
+    Mod+P { spawn-sh "wf-recorder -g \"$(slurp)\" -f ~/Videos/rec-$(date +%Y%m%d-%H%M%S).mp4"; }
+
+    // Stop recording cleanly
+    Mod+Shift+P { spawn "killall" "-s" "SIGINT" "wf-recorder"; }
 
     // Take a screenshot of the active screen/monitor
     Mod+Ctrl+S { screenshot-screen; }
     //Open clipboard
     Mod+Period  { spawn "sh" "-c" "cliphist list | rofi -dmenu -theme ~/.config/rofi/cliphist/cliphist.rasi | cliphist decode | wl-copy"; }
     // Toggle Waybar visibility with Super + W
-    Mod+W { spawn "pkill" "-USR1" "waybar"; }
+    Mod+X { spawn "pkill" "-USR1" "waybar"; }
     
     Mod+Grave { spawn "alacritty" "--class" "scratchpad" "-e" "env" "SKIP_FETCH=1" "zsh" ; }
     Mod+ALt+Space { spawn "sh" "-c" "niri msg action move-column-to-last && sleep 1 && niri msg action focus-window-previous"; } 
@@ -234,7 +247,7 @@ binds {
     Mod+I    { set-window-height "-10%"; }
     Mod+K  { set-window-height "+10%"; }
     Mod+R  { focus-window-previous; }
-
+    Mod+A { spawn "qs" "-p" "/home/xal/.config/quickshell/sane-niri" "ipc" "call" "apps" "toggle"; }
     // --- Moving Windows ---
     Mod+Shift+Left  { move-column-left; }
     Mod+Shift+Right { move-column-right; }
@@ -266,8 +279,9 @@ binds {
     XF86AudioMute        { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
     XF86AudioMicMute     { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
     // Brightness keys
-    XF86MonBrightnessUp   { spawn "brightnessctl" "set" "+10%"; }
-    XF86MonBrightnessDown { spawn "brightnessctl" "set" "10%-"; }
+
+    XF86MonBrightnessUp   { spawn "sh" "-c" "brightnessctl set +10%; qs -p /home/xal/.config/quickshell/sane-niri ipc call osd showBrightness"; }
+XF86MonBrightnessDown { spawn "sh" "-c" "brightnessctl set 10%-; qs -p /home/xal/.config/quickshell/sane-niri ipc call osd showBrightness"; }
     //Extra-Motherboard-Keys
     //XF86SeleectiveScreenshort { screenshot-screen-region; }
     //XF86TouchpadToggle { spawn "wpctl" "toggle" "touchpad"; }
