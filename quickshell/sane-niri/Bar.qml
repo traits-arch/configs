@@ -243,7 +243,6 @@ Scope {
                 else barWin.breakSecondsToday++
             } else {
                 barWin.pomoRunning = false
-                barWin.focusMode = false
                 Quickshell.execDetached(["sh", "-c", "pw-play /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null || paplay /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null"])
                 barWin.activeNotif = {
                     uid: ++barWin.notifSeq,
@@ -263,14 +262,12 @@ Scope {
         barWin.pomoShortMins = shortM
         barWin.pomoPhase = "focus"
         barWin.pomoRunning = false
-        barWin.focusMode = false
         barWin.pomoSeconds = focusM * 60
     }
 
     function switchPomoPhase(phase) {
         barWin.pomoPhase = phase
         barWin.pomoRunning = false
-        barWin.focusMode = false
         if (phase === "focus") barWin.pomoSeconds = barWin.pomoFocusMins * 60
         else if (phase === "short") barWin.pomoSeconds = barWin.pomoShortMins * 60
         else barWin.pomoSeconds = barWin.pomoLongMins * 60
@@ -494,6 +491,8 @@ Scope {
     property int pickerIndex: 0
     property string themeQuery: ""
     property string themeCategory: "Manga"
+    property bool lightMode: false
+    property var baseThemeObj: null
     property string themeStep: "categories"
     property int themeCatIndex: 0
     property string wallStep: "categories"
@@ -615,6 +614,12 @@ Scope {
     property bool leftWeatherOpen: false
     property bool leftCalOpen: false
     property int sideCalOffset: 0
+    onLeftCalOpenChanged: {
+        if (!leftCalOpen) {
+            sideCalOffset = 0
+            selectedDateKey = Qt.formatDate(new Date(), "yyyy-MM-dd")
+        }
+    }
     property bool workspaceIsEmpty: false
     property real weatherSunProgress: 0.5 // 0=sunrise, 1=sunset
 
@@ -652,10 +657,17 @@ Scope {
         barWin.weatherSunProgress = Math.max(0, Math.min(1, (cur - sr) / (ss - sr)))
     }
 
+    // --- Idle & Lock state (pauses Digital Wellbeing when locked or idle >= 10m) ---
+    property bool userLocked: false
+    property bool userIdle: false
+    readonly property bool isIdleOrLocked: barWin.userLocked || barWin.userIdle
+
     Timer {
         id: wellbeingTimer
         interval: 1000; running: true; repeat: true
         onTriggered: {
+            if ((new Date()).getSeconds() === 0) barWin.updateSunProgress()
+            if (barWin.isIdleOrLocked) return
             let today = Qt.formatDate(new Date(), "yyyy-MM-dd")
             if (today !== barWin.wellbeingDayKey) {
                 barWin.wellbeingDayKey = today
@@ -664,7 +676,22 @@ Scope {
                 barWin.totalScreenSec = 0
             }
             let fid = (NiriService.focusedAppId || "").trim()
-            if (fid !== "") {
+            let fidLow = fid.toLowerCase()
+            let ignoredSys = (
+                fidLow === "" ||
+                fidLow.indexOf("quickshell") !== -1 ||
+                fidLow.indexOf("portal") !== -1 ||
+                fidLow.indexOf("polkit") !== -1 ||
+                fidLow.indexOf("pavucontrol") !== -1 ||
+                fidLow.indexOf("nm-connection") !== -1 ||
+                fidLow.indexOf("blueman") !== -1 ||
+                fidLow.indexOf("lxappearance") !== -1 ||
+                fidLow.indexOf("sane-niri") !== -1 ||
+                fidLow.indexOf("hyprlock") !== -1 ||
+                fidLow.indexOf("swaylock") !== -1 ||
+                fidLow === "niri" || fidLow === "qs"
+            )
+            if (!ignoredSys) {
                 let name = fid.split(".").pop()
                 if (!name) name = fid
                 let map = barWin.appUsageMap
@@ -678,7 +705,6 @@ Scope {
                     barWin.appUsageList = arr.slice(0, 6)
                 }
             }
-            if ((new Date()).getSeconds() === 0) barWin.updateSunProgress()
         }
     }
 
@@ -731,15 +757,18 @@ Scope {
 
     // --- Weather (Ludhiana, Punjab via Open-Meteo) ---
     property string weatherTemp: "--°"
+    property string weatherFeelsLike: "--°"
+    property string weatherHumidity: "--%"
+    property string weatherWind: "-- km/h"
     property string weatherDesc: "Loading..."
     property int weatherCode: 0
     property string weatherSunrise: "--:--"
     property string weatherSunset: "--:--"
     property var weatherHourly: []
 
-    function weatherGlyph(code) {
-        if (code === 0) return "󰖙"
-        if (code <= 3) return "󰖕"
+    function weatherGlyph(code, isNight) {
+        if (code === 0) return isNight ? "󰖔" : "󰖙"
+        if (code <= 3) return isNight ? "󰼱" : "󰖕"
         if (code <= 48) return "󰖑"
         if (code <= 67) return "󰖗"
         if (code <= 77) return "󰖘"
@@ -807,7 +836,7 @@ Scope {
     Process {
         id: weatherFetchProc
         running: true
-        command: ["curl", "-s", "--max-time", "10", "https://api.open-meteo.com/v1/forecast?latitude=30.9010&longitude=75.8573&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code&daily=sunrise,sunset&timezone=Asia%2FKolkata&forecast_days=1"]
+        command: ["curl", "-s", "--max-time", "10", "https://api.open-meteo.com/v1/forecast?latitude=30.9010&longitude=75.8573&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code&hourly=temperature_2m,weather_code&daily=sunrise,sunset&timezone=Asia%2FKolkata&forecast_days=2"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -816,6 +845,9 @@ Scope {
                     let data = JSON.parse(raw)
                     if (data.current) {
                         barWin.weatherTemp = Math.round(data.current.temperature_2m) + "°"
+                        barWin.weatherFeelsLike = data.current.apparent_temperature !== undefined ? (Math.round(data.current.apparent_temperature) + "°") : "--°"
+                        barWin.weatherHumidity = data.current.relative_humidity_2m !== undefined ? (Math.round(data.current.relative_humidity_2m) + "%") : "--%"
+                        barWin.weatherWind = data.current.wind_speed_10m !== undefined ? (Math.round(data.current.wind_speed_10m) + " km/h") : "-- km/h"
                         barWin.weatherCode = data.current.weather_code || 0
                         barWin.weatherDesc = barWin.weatherLabel(barWin.weatherCode)
                     }
@@ -829,11 +861,25 @@ Scope {
                         let times = data.hourly.time
                         let temps = data.hourly.temperature_2m
                         let codes = data.hourly.weather_code
-                        for (let i = 0; i < times.length; i += 2) {
+                        let nowDt = new Date()
+                        let nowStamp = Qt.formatDate(nowDt, "yyyy-MM-dd") + "T" + (nowDt.getHours() < 10 ? "0" : "") + nowDt.getHours() + ":00"
+                        let startIdx = 0
+                        for (let k = 0; k < times.length; k++) {
+                            if (times[k] >= nowStamp) { startIdx = k; break }
+                        }
+                        let srM = barWin.parseTimeToMins(barWin.weatherSunrise)
+                        let ssM = barWin.parseTimeToMins(barWin.weatherSunset)
+                        if (srM < 0) srM = 440
+                        if (ssM < 0) ssM = 1050
+                        for (let i = startIdx; i < times.length && out.length < 8; i += 2) {
+                            let hNum = parseInt(times[i].split("T")[1].slice(0, 2)) || 0
+                            let hMins = hNum * 60
+                            let hrNight = (hMins < srM || hMins > ssM)
                             out.push({
-                                hour: barWin.formatHourLabel(times[i]),
+                                hour: (i === startIdx) ? "Now" : barWin.formatHourLabel(times[i]),
                                 temp: Math.round(temps[i]) + "°",
-                                code: codes ? (codes[i] || 0) : 0
+                                code: codes ? (codes[i] || 0) : 0,
+                                isNight: hrNight
                             })
                         }
                         barWin.weatherHourly = out
@@ -900,20 +946,280 @@ Scope {
 
     // (Removed unused FolderListModel — wallRoot reads directly from themes.json)
 
+    function shiftHex(hex, amt) {
+        if (!hex || typeof hex !== "string" || hex[0] !== "#" || hex.length < 7) return hex
+        let s = hex.length === 9 ? hex.slice(3) : hex.slice(1)
+        let r = Math.max(0, Math.min(255, parseInt(s.slice(0, 2), 16) + amt))
+        let g = Math.max(0, Math.min(255, parseInt(s.slice(2, 4), 16) + amt))
+        let b = Math.max(0, Math.min(255, parseInt(s.slice(4, 6), 16) + amt))
+        let h = function(n) { let x = n.toString(16); return x.length === 1 ? "0" + x : x }
+        return "#" + h(r) + h(g) + h(b)
+    }
+
+    function hexLuma(hex) {
+        if (!hex || typeof hex !== "string" || hex[0] !== "#") return 0.2
+        let s = hex.length === 9 ? hex.slice(3) : hex.slice(1)
+        if (s.length < 6) return 0.2
+        let r = parseInt(s.slice(0, 2), 16), g = parseInt(s.slice(2, 4), 16), b = parseInt(s.slice(4, 6), 16)
+        return (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+    }
+
+    function mixHex(hexA, hexB, t) {
+        function parse(h) {
+            if (!h || typeof h !== "string" || h[0] !== "#") return [128, 128, 128]
+            let s = h.length === 9 ? h.slice(3) : h.slice(1)
+            if (s.length < 6) return [128, 128, 128]
+            return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)]
+        }
+        let a = parse(hexA), b = parse(hexB)
+        let k = Math.max(0, Math.min(1, t))
+        let h = function(n) { let x = Math.round(Math.max(0, Math.min(255, n))).toString(16); return x.length === 1 ? "0" + x : x }
+        return "#" + h(a[0] + (b[0] - a[0]) * k) + h(a[1] + (b[1] - a[1]) * k) + h(a[2] + (b[2] - a[2]) * k)
+    }
+
+    function toggleLightMode() {
+        barWin.lightMode = !barWin.lightMode
+        let base = barWin.baseThemeObj || {
+            bg: Theme.bg.toString(),
+            surface: Theme.surface.toString(),
+            border: Theme.border.toString(),
+            accent: Theme.accent.toString(),
+            text: Theme.text.toString(),
+            muted: Theme.muted.toString(),
+            category: Theme.category,
+            wallpaper: Theme.wallpaper
+        }
+        applyTheme(base, false)
+    }
+
     function applyTheme(themeObj, withWallpaper) {
         if (!themeObj) return
+        barWin.baseThemeObj = Object.assign({}, themeObj)
         let useWall = (withWallpaper === undefined) ? true : !!withWallpaper
-        if (themeObj.bg) Theme.bg = themeObj.bg
-        if (themeObj.surface) Theme.surface = themeObj.surface
-        if (themeObj.border) Theme.border = themeObj.border
-        if (themeObj.accent) Theme.accent = themeObj.accent
-        if (themeObj.text) Theme.text = themeObj.text
-        if (themeObj.muted) Theme.muted = themeObj.muted
+        let effBg = themeObj.bg || Theme.bg.toString()
+        let effSurf = themeObj.surface || Theme.surface.toString()
+        let effAcc = themeObj.accent || Theme.accent.toString()
+        let effTxt = themeObj.text || Theme.text.toString()
+        let effMut = themeObj.muted || Theme.muted.toString()
+        let effBor = themeObj.border || Theme.border.toString()
+        if (barWin.lightMode) {
+            if (themeObj.light) {
+                effBg = themeObj.light.bg || effBg
+                effSurf = themeObj.light.surface || effSurf
+                effAcc = themeObj.light.accent || effAcc
+                effTxt = themeObj.light.text || "#14161A"
+                effMut = themeObj.light.muted || "#5C616B"
+                effBor = themeObj.light.border || "#38000000"
+            } else {
+                effBg = "#F4F5F7"
+                effSurf = "#E5E7EB"
+                effTxt = "#14161A"
+                effMut = "#5C616B"
+                effBor = "#38000000"
+            }
+        }
+        Theme.bg = effBg
+        Theme.surface = effSurf
+        Theme.border = effBor
+        Theme.accent = effAcc
+        Theme.text = effTxt
+        Theme.muted = effMut
         if (themeObj.category) Theme.category = themeObj.category
         if (useWall && themeObj.wallpaper) Theme.wallpaper = themeObj.wallpaper
-        let payload = Object.assign({}, themeObj)
-        if (!useWall) payload.wallpaper = Theme.wallpaper
-        Quickshell.execDetached(["sh", "-c", "printf '%s' '" + JSON.stringify(payload).replace(/'/g, "'\\''") + "' > /home/xal/.config/quickshell/sane-niri/active-theme.json"])
+        let payload = {
+            id: themeObj.id || "",
+            name: themeObj.name || "",
+            category: themeObj.category || Theme.category,
+            bg: effBg,
+            surface: effSurf,
+            border: effBor,
+            accent: effAcc,
+            text: effTxt,
+            muted: effMut,
+            lightMode: barWin.lightMode,
+            wallpaper: useWall && themeObj.wallpaper ? themeObj.wallpaper : Theme.wallpaper
+        }
+        // Derive a rich 16-color Alacritty palette strictly from the wallpaper's own colors
+        let isLight = hexLuma(effBg) > 0.5
+        let cBlack   = isLight ? mixHex(effBg, effTxt, 0.08) : effBg
+        let cRed     = effAcc
+        let cGreen   = mixHex(effAcc, effTxt, 0.32)
+        let cYellow  = mixHex(effAcc, effMut, 0.45)
+        let cBlue    = mixHex(effAcc, effSurf, isLight ? 0.25 : 0.35)
+        let cMagenta = mixHex(effAcc, effTxt, 0.55)
+        let cCyan    = mixHex(effMut, effAcc, 0.50)
+        let cWhite   = isLight ? mixHex(effTxt, effBg, 0.12) : effTxt
+        let bShift   = isLight ? -24 : 26
+        let cBBlack   = shiftHex(effSurf, isLight ? -18 : 22)
+        let cBRed     = shiftHex(cRed, bShift)
+        let cBGreen   = shiftHex(cGreen, bShift)
+        let cBYellow  = shiftHex(cYellow, bShift)
+        let cBBlue    = shiftHex(cBlue, bShift)
+        let cBMagenta = shiftHex(cMagenta, bShift)
+        let cBCyan    = shiftHex(cCyan, bShift)
+        let cBWhite   = isLight ? effTxt : shiftHex(effTxt, 18)
+
+        let alacrittyToml =
+            "# Auto-generated by Quickshell — wallpaper-derived colors only\n" +
+            "[colors.primary]\n" +
+            "background = \"" + effBg + "\"\n" +
+            "foreground = \"" + effTxt + "\"\n" +
+            "dim_foreground = \"" + effMut + "\"\n\n" +
+            "[colors.cursor]\n" +
+            "text = \"" + effBg + "\"\n" +
+            "cursor = \"" + effAcc + "\"\n\n" +
+            "[colors.selection]\n" +
+            "text = \"" + effBg + "\"\n" +
+            "background = \"" + effAcc + "\"\n\n" +
+            "[colors.normal]\n" +
+            "black   = \"" + cBlack + "\"\n" +
+            "red     = \"" + cRed + "\"\n" +
+            "green   = \"" + cGreen + "\"\n" +
+            "yellow  = \"" + cYellow + "\"\n" +
+            "blue    = \"" + cBlue + "\"\n" +
+            "magenta = \"" + cMagenta + "\"\n" +
+            "cyan    = \"" + cCyan + "\"\n" +
+            "white   = \"" + cWhite + "\"\n\n" +
+            "[colors.bright]\n" +
+            "black   = \"" + cBBlack + "\"\n" +
+            "red     = \"" + cBRed + "\"\n" +
+            "green   = \"" + cBGreen + "\"\n" +
+            "yellow  = \"" + cBYellow + "\"\n" +
+            "blue    = \"" + cBBlue + "\"\n" +
+            "magenta = \"" + cBMagenta + "\"\n" +
+            "cyan    = \"" + cBCyan + "\"\n" +
+            "white   = \"" + cBWhite + "\"\n"
+
+        let gtkCss =
+            "/* Auto-generated by Quickshell — Thunar & GTK3/GTK4 theme */\n" +
+            "@define-color theme_bg_color " + effBg + ";\n" +
+            "@define-color theme_fg_color " + effTxt + ";\n" +
+            "@define-color theme_base_color " + effBg + ";\n" +
+            "@define-color theme_text_color " + effTxt + ";\n" +
+            "@define-color theme_selected_bg_color " + effAcc + ";\n" +
+            "@define-color theme_selected_fg_color " + effBg + ";\n" +
+            "@define-color borders " + effSurf + ";\n" +
+            "@define-color insensitive_fg_color " + effMut + ";\n" +
+            "@define-color window_bg_color " + effBg + ";\n" +
+            "@define-color window_fg_color " + effTxt + ";\n" +
+            "@define-color view_bg_color " + effBg + ";\n" +
+            "@define-color view_fg_color " + effTxt + ";\n" +
+            "@define-color headerbar_bg_color " + effSurf + ";\n" +
+            "@define-color headerbar_fg_color " + effTxt + ";\n" +
+            "@define-color sidebar_bg_color " + effSurf + ";\n" +
+            "@define-color sidebar_fg_color " + effTxt + ";\n" +
+            "@define-color card_bg_color " + effSurf + ";\n" +
+            "@define-color accent_bg_color " + effAcc + ";\n" +
+            "@define-color accent_fg_color " + effBg + ";\n" +
+            "window, dialog, filechooser, .background, thunar, .thunar { background-color: " + effBg + "; color: " + effTxt + "; }\n" +
+            "headerbar, toolbar, .sidebar, .view.sidebar, placessidebar, list.sidebar { background-color: " + effSurf + "; color: " + effTxt + "; border-color: " + effSurf + "; }\n" +
+            "treeview, iconview, .view, listview, columnview { background-color: " + effBg + "; color: " + effTxt + "; }\n" +
+            "row:selected, treeview:selected, iconview:selected, .view:selected, listview > row:selected { background-color: " + effAcc + "; color: " + effBg + "; }\n" +
+            "button.suggested-action { background-color: " + effAcc + "; color: " + effBg + "; }\n" +
+            "entry { background-color: " + effSurf + "; color: " + effTxt + "; border-color: " + effMut + "; }\n" +
+            "scrollbar slider { background-color: " + effMut + "; border-radius: 6px; min-width: 6px; }\n"
+
+        // Yazi (~/.config/yazi/theme.toml)
+        let yaziToml =
+            "# Auto-generated by Quickshell — push-only sync\n" +
+            "[manager]\n" +
+            "cwd = { fg = \"" + effAcc + "\" }\n" +
+            "hovered = { bg = \"" + effAcc + "\", fg = \"" + effBg + "\", bold = true }\n" +
+            "preview_hovered = { underline = true }\n" +
+            "tab_active = { bg = \"" + effAcc + "\", fg = \"" + effBg + "\", bold = true }\n" +
+            "tab_inactive = { bg = \"" + effSurf + "\", fg = \"" + effMut + "\" }\n" +
+            "border_style = { fg = \"" + effMut + "\" }\n" +
+            "syntect_theme = \"\"\n\n" +
+            "[status]\n" +
+            "sep_left = { open = \"\", close = \"\" }\n" +
+            "sep_right = { open = \"\", close = \"\" }\n" +
+            "mode_normal = { bg = \"" + effAcc + "\", fg = \"" + effBg + "\", bold = true }\n" +
+            "mode_select = { bg = \"" + cGreen + "\", fg = \"" + effBg + "\", bold = true }\n" +
+            "mode_unset  = { bg = \"" + cYellow + "\", fg = \"" + effBg + "\", bold = true }\n\n" +
+            "[input]\n" +
+            "border = { fg = \"" + effAcc + "\" }\n" +
+            "title = { fg = \"" + effTxt + "\" }\n" +
+            "value = { fg = \"" + effTxt + "\" }\n"
+
+        // Starship (~/.config/starship.toml) — preserves exact curved capsule frame
+        let starshipToml =
+            "# Auto-generated by Quickshell — push-only sync\n" +
+            "format = \"\"\"\n" +
+            "╭─$directory$git_branch$git_status\n" +
+            "╰─$character\"\"\"\n\n" +
+            "right_format = \"\"\"$cmd_duration \"\"\"\n\n" +
+            "[directory]\n" +
+            "format = \"[](fg:" + effSurf + ")[$path](bg:" + effSurf + " fg:" + effTxt + ")[](fg:" + effSurf + ") \"\n" +
+            "truncation_length = 3\n" +
+            "truncate_to_repo = false\n\n" +
+            "[git_branch]\n" +
+            "format = \"[](fg:" + cBBlack + ")[ $branch](bg:" + cBBlack + " fg:" + effTxt + ")\"\n\n" +
+            "[git_status]\n" +
+            "format = \"[[ $all_status$ahead_behind](bg:" + cBBlack + " fg:" + effAcc + ")[](fg:" + cBBlack + ")]($style)\"\n" +
+            "style = \"bg:" + cBBlack + "\"\n" +
+            "modified = \"!\"\n" +
+            "untracked = \"?\"\n" +
+            "staged = \"+\"\n\n" +
+            "[cmd_duration]\n" +
+            "min_time = 500\n" +
+            "format = \"[](fg:" + effAcc + ")[   $duration](bg:" + effAcc + " fg:" + effBg + ")[](fg:" + effAcc + ")\"\n" +
+            "show_milliseconds = false\n\n" +
+            "[character]\n" +
+            "success_symbol = \"[ ❯ ](bold fg:" + effTxt + ")\"\n" +
+            "error_symbol = \"[ ❯ ](bold fg:" + effAcc + ")\"\n"
+
+        // Obsidian CSS snippet (symlink into <vault>/.obsidian/snippets/)
+        let obsidianCss =
+            "/* Auto-generated by Quickshell — push-only sync */\n" +
+            "body {\n" +
+            "  --background-primary: " + effBg + ";\n" +
+            "  --background-primary-alt: " + effSurf + ";\n" +
+            "  --background-secondary: " + effSurf + ";\n" +
+            "  --background-secondary-alt: " + effBg + ";\n" +
+            "  --text-normal: " + effTxt + ";\n" +
+            "  --text-muted: " + effMut + ";\n" +
+            "  --text-accent: " + effAcc + ";\n" +
+            "  --interactive-accent: " + effAcc + ";\n" +
+            "  --interactive-accent-hover: " + cBRed + ";\n" +
+            "  --color-accent: " + effAcc + ";\n" +
+            "}\n"
+
+        // Firefox userChrome colors (keep unchanged on Mono & Manga themes)
+        let tCatLow = (themeObj.themeCat || themeObj.category || "").toLowerCase()
+        let skipFirefox = (tCatLow === "mono" || tCatLow === "manga")
+        let firefoxCss =
+            "/* Auto-generated by Quickshell — import in userChrome.css */\n" +
+            ":root {\n" +
+            "  --qs-bg: " + effBg + ";\n" +
+            "  --qs-surface: " + effSurf + ";\n" +
+            "  --qs-accent: " + effAcc + ";\n" +
+            "  --qs-text: " + effTxt + ";\n" +
+            "  --qs-muted: " + effMut + ";\n" +
+            "  --lwt-accent-color: " + effBg + " !important;\n" +
+            "  --toolbar-bgcolor: " + effBg + " !important;\n" +
+            "  --toolbar-color: " + effTxt + " !important;\n" +
+            "  --toolbar-field-background-color: " + effSurf + " !important;\n" +
+            "  --toolbar-field-color: " + effTxt + " !important;\n" +
+            "  --toolbar-field-focus-background-color: " + effSurf + " !important;\n" +
+            "  --tab-selected-bgcolor: " + effSurf + " !important;\n" +
+            "  --tab-selected-textcolor: " + effTxt + " !important;\n" +
+            "}\n"
+
+        let esc = function(s) { return s.replace(/'/g, "'\\''") }
+        let ffWrite = skipFirefox ? "" : (" && printf '%s' '" + esc(firefoxCss) + "' > /home/xal/.config/quickshell/sane-niri/firefox-colors.css")
+        let syncCmd =
+            "mkdir -p /home/xal/.config/alacritty /home/xal/.config/gtk-3.0 /home/xal/.config/gtk-4.0 /home/xal/.config/yazi && " +
+            "printf '%s' '" + esc(JSON.stringify(payload)) + "' > /home/xal/.config/quickshell/sane-niri/active-theme.json && " +
+            "printf '%s' '" + esc(alacrittyToml) + "' > /home/xal/.config/alacritty/colors.toml && " +
+            "printf '%s' '" + esc(gtkCss) + "' > /home/xal/.config/gtk-3.0/gtk.css && " +
+            "printf '%s' '" + esc(gtkCss) + "' > /home/xal/.config/gtk-4.0/gtk.css && " +
+            "printf '%s' '" + esc(yaziToml) + "' > /home/xal/.config/yazi/theme.toml && " +
+            "printf '%s' '" + esc(starshipToml) + "' > /home/xal/.config/starship.toml && " +
+            "printf '%s' '" + esc(obsidianCss) + "' > /home/xal/.config/quickshell/sane-niri/obsidian-theme.css" +
+            ffWrite +
+            " && gsettings set org.gnome.desktop.interface color-scheme '" + (isLight ? "prefer-light" : "prefer-dark") + "' 2>/dev/null || true" +
+            " ; systemctl --user restart xdg-desktop-portal-gtk 2>/dev/null || true"
+        Quickshell.execDetached(["sh", "-c", syncCmd])
     }
 
     function applyWallpaper(path, matchTheme) {
@@ -1221,6 +1527,40 @@ Scope {
             else { barWin.clipQuery = ""; barWin.clipIndex = 0; clipLoadProc.running = true; barWin.activeDrawer = "clipboard" }
         }
     }
+    // --- Quick Add Popup state (triggered by Mod+N via IPC) ---
+    property bool quickAddOpen: false
+    property string quickAddTab: "events" // "events" | "todos"
+    property bool quickAddAllDay: false
+    property bool quickAddSound: true
+    property string quickAddRepeat: "Once" // "Once" | "Daily" | "Weekly"
+    property int quickAddRemindBefore: 0 // 0 | 5 | 10 | 15
+    property bool quickAddTodoFlag: false
+    property bool quickAddTodoHasTime: true
+
+    function openQuickAdd(tab) {
+        barWin.quickAddTab = (tab === "todos") ? "todos" : "events"
+        barWin.quickAddOpen = true
+        Qt.callLater(() => {
+            if (barWin.quickAddTab === "events") qaEventTitle.forceActiveFocus()
+            else qaTodoTitle.forceActiveFocus()
+        })
+    }
+
+    IpcHandler {
+        target: "idle"
+        function setLocked(val) { barWin.userLocked = (val === "true" || val === "1") }
+        function setIdle(val) { barWin.userIdle = (val === "true" || val === "1") }
+    }
+    IpcHandler {
+        target: "quickadd"
+        function toggle() {
+            if (barWin.quickAddOpen) barWin.quickAddOpen = false
+            else barWin.openQuickAdd("events")
+        }
+        function openEvents() { barWin.openQuickAdd("events") }
+        function openTodos() { barWin.openQuickAdd("todos") }
+        function close() { barWin.quickAddOpen = false }
+    }
     IpcHandler {
         target: "picker"
         function toggleThemes() {
@@ -1250,25 +1590,30 @@ Scope {
         Rectangle { anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.left: parent.left; width: 3; color: Theme.bg }
         Rectangle { anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.right: parent.right; width: 3; color: Theme.bg }
         Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; height: 4; color: Theme.bg }
-        // Bottom-Left Concave Corner
+        // Bottom-Left Concave Corner (repaints on Theme.bg change)
         Canvas {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 4; anchors.left: parent.left; anchors.leftMargin: 3
-            width: 18; height: 18; antialiasing: true; renderStrategy: Canvas.Cooperative
+            width: 22; height: 22; antialiasing: true; renderStrategy: Canvas.Cooperative
+            property color bgCol: Theme.bg
+            onBgColChanged: requestPaint()
             onPaint: {
                 var ctx = getContext("2d"); ctx.reset(); ctx.fillStyle = Theme.bg.toString()
-                ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(18, 0, 18, Math.PI, Math.PI / 2, true)
-                ctx.lineTo(18, 18); ctx.lineTo(0, 18); ctx.closePath(); ctx.fill()
+                ctx.fillRect(0, 0, 22, 22)
+                ctx.globalCompositeOperation = "destination-out"
+                ctx.beginPath(); ctx.arc(22, 0, 22, 0, Math.PI * 2); ctx.fill()
             }
         }
-        // Bottom-Right Concave Corner
+        // Bottom-Right Concave Corner (repaints on Theme.bg change)
         Canvas {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 4; anchors.right: parent.right; anchors.rightMargin: 3
-            width: 18; height: 18; antialiasing: true; renderStrategy: Canvas.Cooperative
+            width: 22; height: 22; antialiasing: true; renderStrategy: Canvas.Cooperative
+            property color bgCol: Theme.bg
+            onBgColChanged: requestPaint()
             onPaint: {
                 var ctx = getContext("2d"); ctx.reset(); ctx.fillStyle = Theme.bg.toString()
-                ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(18, 18); ctx.lineTo(0, 18)
-                ctx.arc(0, 0, 18, Math.PI / 2, 0, true)
-                ctx.closePath(); ctx.fill()
+                ctx.fillRect(0, 0, 22, 22)
+                ctx.globalCompositeOperation = "destination-out"
+                ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill()
             }
         }
     }
@@ -1947,13 +2292,16 @@ Scope {
                             Rectangle {
                                 visible: barWin.isHovered
                                 Layout.alignment: Qt.AlignRight
-                                Layout.preferredWidth: 168; Layout.preferredHeight: 24
+                                Layout.preferredWidth: Math.max(barWin.hoverShowNotifCount ? hoverNotifRow.implicitWidth : hoverTodoRow.implicitWidth, 64) + 18
+                                Layout.preferredHeight: 24
                                 radius: 12
                                 color: hoverNotifMa.containsMouse ? Theme.surface : "transparent"
                                 Behavior on color { ColorAnimation { duration: 140 } }
+                                Behavior on Layout.preferredWidth { NumberAnimation { duration: 160; easing.type: Easing.OutExpo } }
 
                                 RowLayout {
-                                    anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                                    id: hoverTodoRow
+                                    anchors.right: parent.right; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                                     opacity: barWin.hoverShowNotifCount ? 0 : 1
                                     Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                                     Text {
@@ -1963,7 +2311,8 @@ Scope {
                                     Text { text: "󰄲"; color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: 12; Layout.alignment: Qt.AlignVCenter }
                                 }
                                 RowLayout {
-                                    anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                                    id: hoverNotifRow
+                                    anchors.right: parent.right; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                                     opacity: barWin.hoverShowNotifCount ? 1 : 0
                                     Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                                     Text {
@@ -2154,7 +2503,7 @@ Scope {
                 Item {
                     anchors.fill: parent
                     visible: barWin.activeNotif !== null && barWin.osdMode === "" && !barWin.drawerOpen && barWin.ringingReminder === null
-                    MouseArea { anchors.fill: parent; onClicked: { barWin.activeNotif = null; notifToastTimer.stop() } }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { barWin.activeNotif = null; notifToastTimer.stop(); barWin.activeDrawer = "notifications" } }
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 18; anchors.topMargin: 12; anchors.bottomMargin: 12; spacing: 14
                         Rectangle {
@@ -2812,15 +3161,28 @@ Scope {
                                     }
                                 }
 
-                                // Row 4 Col 2: Themes
+                                // Row 4 Col 2: Dark / Light Mode
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.fillHeight: true; radius: 27; color: Theme.surface
                                     RowLayout {
                                         anchors.fill: parent; anchors.margins: 8; spacing: 10
-                                        Rectangle { Layout.preferredWidth: 38; Layout.preferredHeight: 38; radius: 19; color: "#27272A"; Text { anchors.centerIn: parent; text: "󰏘"; color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: 15 } }
-                                        Column { Layout.fillWidth: true; Text { text: "Themes"; color: Theme.text; font.pixelSize: 12; font.weight: Font.DemiBold } Text { text: "Pick style"; color: Theme.muted; font.pixelSize: 10 } }
+                                        Rectangle {
+                                            Layout.preferredWidth: 38; Layout.preferredHeight: 38; radius: 19
+                                            color: barWin.lightMode ? Theme.accent : Theme.bg
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: barWin.lightMode ? "󰖨" : "󰖔"
+                                                color: barWin.lightMode ? Theme.bg : Theme.accent
+                                                font.family: Theme.monoFont; font.pixelSize: 16
+                                            }
+                                        }
+                                        Column {
+                                            Layout.fillWidth: true
+                                            Text { text: barWin.lightMode ? "Light Mode" : "Dark Mode"; color: Theme.text; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                            Text { text: barWin.lightMode ? "Soft palette" : "Default theme"; color: Theme.muted; font.pixelSize: 10 }
+                                        }
                                     }
-                                    MouseArea { anchors.fill: parent; onClicked: { barWin.themeQuery = ""; barWin.pickerIndex = 0; barWin.updateFilteredThemes(); barWin.activeDrawer = "themes" } }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.toggleLightMode() }
                                 }
                             }
 
@@ -3856,7 +4218,7 @@ Scope {
         color: "transparent"
         WlrLayershell.namespace: "sane-right-todo"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: (barWin.rightTodoOpen && !barWin.workspaceIsEmpty) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: barWin.rightTodoOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         mask: Region { item: rightTodoHitArea }
 
         Timer { id: rightTodoAutoHide; interval: 260; onTriggered: if (!barWin.workspaceIsEmpty && !rightTodoHover.hovered) barWin.rightTodoOpen = false }
@@ -3956,6 +4318,11 @@ Scope {
             // Todo Panel (emerges smoothly from right bezel in Island mode)
             Rectangle {
                 id: rightTodoCard
+                MouseArea {
+                    anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
+                    width: 18; z: 20; visible: barWin.rightTodoOpen; cursorShape: Qt.PointingHandCursor
+                    onClicked: barWin.rightTodoOpen = false
+                }
                 anchors.right: parent.right; anchors.rightMargin: barWin.pillMode ? 6 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: barWin.rightTodoOpen ? 318 : 0
@@ -3982,34 +4349,12 @@ Scope {
                         }
                         Item { Layout.fillWidth: true }
                         Rectangle {
-                            width: 28; height: 28; radius: 14; color: Theme.surface
-                            Text { anchors.centerIn: parent; text: "›"; color: Theme.text; font.pixelSize: 16 }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.rightTodoOpen = false }
+                            Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13
+                            color: Theme.surface
+                            Text { anchors.centerIn: parent; text: "+"; color: Theme.accent; font.pixelSize: 15; font.weight: Font.Bold }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.openQuickAdd("todos") }
                         }
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 36; radius: 12; color: Theme.surface
-                        TextInput {
-                            id: sideTodoInput
-                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: Theme.text; font.pixelSize: 12; clip: true
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Add a todo & press Enter..."; color: "#52525B"; font.pixelSize: 12
-                                visible: parent.text.length === 0
-                            }
-                            Keys.onReturnPressed: {
-                                if (text.trim() !== "") {
-                                    let copy = barWin.todos.slice()
-                                    copy.push({ text: text.trim(), done: false })
-                                    barWin.todos = copy
-                                    text = ""
-                                }
-                            }
-                            Keys.onEscapePressed: barWin.rightTodoOpen = false
-                        }
+                        // (Invisible outer-edge close strip sits on rightTodoCard)
                     }
 
                     Item {
@@ -4165,11 +4510,16 @@ Scope {
                 color: Theme.bg
                 clip: true
                 Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
+                MouseArea {
+                    anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
+                    width: 18; z: 20; visible: barWin.leftWeatherOpen; cursorShape: Qt.PointingHandCursor
+                    onClicked: barWin.leftWeatherOpen = false
+                }
 
                 ColumnLayout {
-                    width: 334 - 32; height: 302 - 32
+                    width: 334 - 32; height: 302 - 26
                     anchors.left: parent.left; anchors.leftMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
+                    spacing: 6
                     opacity: barWin.leftWeatherOpen ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 150 } }
 
@@ -4181,20 +4531,25 @@ Scope {
                             Text { text: barWin.weatherDesc; color: Theme.muted; font.pixelSize: 11 }
                         }
                         Item { Layout.fillWidth: true }
+                        Rectangle {
+                            Layout.preferredHeight: 18; Layout.preferredWidth: dnTxt.implicitWidth + 12; radius: 9
+                            color: Theme.surface
+                            Text {
+                                id: dnTxt; anchors.centerIn: parent
+                                text: (barWin.weatherSunProgress >= 0 && barWin.weatherSunProgress <= 1) ? "Day" : "Night"
+                                color: Theme.accent; font.pixelSize: 9; font.weight: Font.DemiBold
+                            }
+                        }
                         Text {
                             text: "↻"; color: Theme.accent; font.pixelSize: 15
                             MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: weatherFetchProc.running = true }
                         }
-                        Rectangle {
-                            width: 26; height: 26; radius: 13; color: Theme.surface; Layout.leftMargin: 4
-                            Text { anchors.centerIn: parent; text: "‹"; color: Theme.text; font.pixelSize: 15 }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.leftWeatherOpen = false }
-                        }
+                        // (Invisible outer-edge close strip sits on leftWeatherCard)
                     }
 
                     RowLayout {
                         Layout.fillWidth: true; spacing: 10
-                        Text { text: barWin.weatherGlyph(barWin.weatherCode); color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: 32; Layout.alignment: Qt.AlignVCenter }
+                        Text { text: barWin.weatherGlyph(barWin.weatherCode, !(barWin.weatherSunProgress >= 0 && barWin.weatherSunProgress <= 1)); color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: 32; Layout.alignment: Qt.AlignVCenter }
                         Text { text: barWin.weatherTemp; color: Theme.text; font.pixelSize: 34; font.weight: Font.Bold; Layout.alignment: Qt.AlignVCenter }
                         Item { Layout.fillWidth: true }
                         Column {
@@ -4204,8 +4559,36 @@ Scope {
                         }
                     }
 
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 6
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 22; radius: 8; color: Theme.surface
+                            Row {
+                                anchors.centerIn: parent; spacing: 4
+                                Text { text: "Feels"; color: Theme.muted; font.pixelSize: 9 }
+                                Text { text: barWin.weatherFeelsLike; color: Theme.text; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            }
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 22; radius: 8; color: Theme.surface
+                            Row {
+                                anchors.centerIn: parent; spacing: 4
+                                Text { text: "Hum"; color: Theme.muted; font.pixelSize: 9 }
+                                Text { text: barWin.weatherHumidity; color: Theme.text; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            }
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 22; radius: 8; color: Theme.surface
+                            Row {
+                                anchors.centerIn: parent; spacing: 4
+                                Text { text: "Wind"; color: Theme.muted; font.pixelSize: 9 }
+                                Text { text: barWin.weatherWind; color: Theme.text; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            }
+                        }
+                    }
+
                     Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 90; radius: 14; color: Theme.surface
+                        Layout.fillWidth: true; Layout.preferredHeight: 74; radius: 14; color: Theme.surface
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: 10; spacing: 3
                             Canvas {
@@ -4220,69 +4603,98 @@ Scope {
                                 onPaint: {
                                     var ctx = getContext("2d"); ctx.reset()
                                     var w = width, h = height
-                                    var baseY = h - 6
-                                    var peakY = 8
+                                    var midY = h * 0.50
+                                    var amp = Math.max(10, midY - 7)
                                     var padX = 14
                                     var spanW = w - padX * 2
+                                    var isDay = (progress >= 0 && progress <= 1)
 
-                                    // Horizon line
-                                    ctx.strokeStyle = "rgba(255,255,255,0.12)"
+                                    // Midline Horizon
+                                    ctx.strokeStyle = "rgba(255,255,255,0.16)"
                                     ctx.lineWidth = 1
-                                    ctx.beginPath(); ctx.moveTo(0, baseY); ctx.lineTo(w, baseY); ctx.stroke()
+                                    ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke()
 
-                                    // Tick marks for Sunrise / Midday / Sunset
+                                    // Tick marks for Sunrise/Sunset, Midday/Midnight
                                     var ticks = [0.0, 0.5, 1.0]
-                                    ctx.strokeStyle = "rgba(255,255,255,0.22)"
+                                    ctx.strokeStyle = "rgba(255,255,255,0.24)"
                                     for (var k = 0; k < ticks.length; k++) {
                                         var tx = padX + spanW * ticks[k]
-                                        ctx.beginPath(); ctx.moveTo(tx, baseY - 3); ctx.lineTo(tx, baseY + 3); ctx.stroke()
+                                        ctx.beginPath(); ctx.moveTo(tx, midY - 3); ctx.lineTo(tx, midY + 3); ctx.stroke()
                                     }
 
-                                    // Full dashed trajectory
-                                    ctx.strokeStyle = "rgba(255,255,255,0.22)"
+                                    // Direction: +1 arches UP (day), -1 dips BELOW midline (night)
+                                    var dir = isDay ? 1 : -1
+
+                                    // Dashed opposite half (subtle context showing full day/night cycle)
+                                    ctx.strokeStyle = "rgba(255,255,255,0.09)"
+                                    ctx.lineWidth = 1.2
+                                    ctx.setLineDash([3, 4])
+                                    ctx.beginPath()
+                                    for (var gi = 0; gi <= 60; gi++) {
+                                        var gt = gi / 60.0
+                                        var gx = padX + spanW * gt
+                                        var gy = midY + dir * Math.sin(gt * Math.PI) * amp
+                                        if (gi === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy)
+                                    }
+                                    ctx.stroke()
+
+                                    // Active half full dashed trajectory
+                                    ctx.strokeStyle = "rgba(255,255,255,0.24)"
                                     ctx.lineWidth = 1.8
                                     ctx.setLineDash([4, 4])
                                     ctx.beginPath()
                                     for (var i = 0; i <= 60; i++) {
                                         var t = i / 60.0
                                         var x = padX + spanW * t
-                                        var y = baseY - Math.sin(t * Math.PI) * (baseY - peakY)
+                                        var y = midY - dir * Math.sin(t * Math.PI) * amp
                                         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y)
                                     }
                                     ctx.stroke()
                                     ctx.setLineDash([])
 
-                                    // Sun / Moon dot always visible ON the line
-                                    var clamped = Math.max(0, Math.min(1, progress))
-                                    var isDay = (progress >= 0 && progress <= 1)
+                                    // Compute current progress along active arc
+                                    var curProg = 0.0
                                     if (isDay) {
-                                        ctx.strokeStyle = accentCol
-                                        ctx.lineWidth = 2.5
-                                        ctx.beginPath()
-                                        var steps = Math.max(1, Math.round(clamped * 60))
-                                        for (var j = 0; j <= steps; j++) {
-                                            var tj = Math.min(clamped, j / 60.0)
-                                            var xj = padX + spanW * tj
-                                            var yj = baseY - Math.sin(tj * Math.PI) * (baseY - peakY)
-                                            if (j === 0) ctx.moveTo(xj, yj); else ctx.lineTo(xj, yj)
-                                        }
-                                        ctx.stroke()
+                                        curProg = Math.max(0, Math.min(1, progress))
+                                    } else {
+                                        var now = new Date()
+                                        var mins = now.getHours() * 60 + now.getMinutes()
+                                        var setM = 17 * 60 + 30
+                                        var riseM = 7 * 60 + 21
+                                        var nightSpan = (1440 - setM) + riseM
+                                        var elapsed = mins >= setM ? (mins - setM) : (1440 - setM + mins)
+                                        curProg = Math.max(0, Math.min(1, elapsed / nightSpan))
                                     }
-                                    var sx = padX + spanW * (isDay ? clamped : (progress < 0 ? 0 : 1))
-                                    var sy = isDay ? (baseY - Math.sin(clamped * Math.PI) * (baseY - peakY)) : baseY
-                                    ctx.fillStyle = isDay ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.16)"
-                                    ctx.beginPath(); ctx.arc(sx, sy, isDay ? 9 : 7, 0, Math.PI * 2); ctx.fill()
-                                    ctx.fillStyle = isDay ? accentCol : mutedCol
-                                    ctx.beginPath(); ctx.arc(sx, sy, isDay ? 4.8 : 3.8, 0, Math.PI * 2); ctx.fill()
+
+                                    // Highlighted elapsed arc
+                                    ctx.strokeStyle = accentCol
+                                    ctx.lineWidth = 2.2
+                                    ctx.beginPath()
+                                    var steps = Math.max(1, Math.round(curProg * 60))
+                                    for (var j = 0; j <= steps; j++) {
+                                        var tj = Math.min(curProg, j / 60.0)
+                                        var xj = padX + spanW * tj
+                                        var yj = midY - dir * Math.sin(tj * Math.PI) * amp
+                                        if (j === 0) ctx.moveTo(xj, yj); else ctx.lineTo(xj, yj)
+                                    }
+                                    ctx.stroke()
+
+                                    // Sun (above midline) or Moon (below midline) marker
+                                    var px = padX + spanW * curProg
+                                    var py = midY - dir * Math.sin(curProg * Math.PI) * amp
+                                    ctx.fillStyle = "rgba(255,255,255,0.22)"
+                                    ctx.beginPath(); ctx.arc(px, py, 8.5, 0, Math.PI * 2); ctx.fill()
+                                    ctx.fillStyle = accentCol
+                                    ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill()
                                 }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { text: barWin.weatherSunrise; color: Theme.muted; font.pixelSize: 9; font.weight: Font.Medium }
+                                Text { text: (barWin.weatherSunProgress >= 0 && barWin.weatherSunProgress <= 1) ? barWin.weatherSunrise : barWin.weatherSunset; color: Theme.muted; font.pixelSize: 9; font.weight: Font.Medium }
                                 Item { Layout.fillWidth: true }
-                                Text { text: "12:00 PM"; color: Theme.muted; font.pixelSize: 9 }
+                                Text { text: (barWin.weatherSunProgress >= 0 && barWin.weatherSunProgress <= 1) ? "12:00 PM" : "Midnight"; color: Theme.muted; font.pixelSize: 9 }
                                 Item { Layout.fillWidth: true }
-                                Text { text: barWin.weatherSunset; color: Theme.muted; font.pixelSize: 9; font.weight: Font.Medium }
+                                Text { text: (barWin.weatherSunProgress >= 0 && barWin.weatherSunProgress <= 1) ? barWin.weatherSunset : barWin.weatherSunrise; color: Theme.muted; font.pixelSize: 9; font.weight: Font.Medium }
                             }
                         }
                     }
@@ -4296,7 +4708,7 @@ Scope {
                             delegate: Column {
                                 width: 40; anchors.verticalCenter: parent.verticalCenter; spacing: 3
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.hour; color: Theme.muted; font.pixelSize: 9 }
-                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: barWin.weatherGlyph(modelData.code); color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: 13 }
+                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: barWin.weatherGlyph(modelData.code, !!modelData.isNight); color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: 13 }
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.temp; color: Theme.text; font.pixelSize: 11; font.weight: Font.DemiBold }
                             }
                         }
@@ -4316,7 +4728,7 @@ Scope {
         color: "transparent"
         WlrLayershell.namespace: "sane-left-cal"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: (barWin.leftCalOpen && !barWin.workspaceIsEmpty) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: barWin.leftCalOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         mask: Region { item: leftCalHit }
 
         Timer { id: leftCalAutoHide; interval: 260; onTriggered: if (!barWin.workspaceIsEmpty && !leftCalHover.hovered) barWin.leftCalOpen = false }
@@ -4401,6 +4813,11 @@ Scope {
                 color: Theme.bg
                 clip: true
                 Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
+                MouseArea {
+                    anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
+                    width: 18; z: 20; visible: barWin.leftCalOpen; cursorShape: Qt.PointingHandCursor
+                    onClicked: barWin.leftCalOpen = false
+                }
 
                 ColumnLayout {
                     width: 334 - 32; height: 438 - 32
@@ -4417,27 +4834,55 @@ Scope {
                                 return Qt.formatDate(new Date(d.getFullYear(), d.getMonth() + barWin.sideCalOffset, 15), "MMMM yyyy")
                             }
                             color: Theme.text; font.pixelSize: 15; font.weight: Font.Bold
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.sideCalOffset = 0 }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { barWin.sideCalOffset = 0; barWin.selectedDateKey = Qt.formatDate(new Date(), "yyyy-MM-dd") } }
                         }
                         Item { Layout.fillWidth: true }
                         Rectangle {
-                            width: 24; height: 24; radius: 12; color: Theme.surface
-                            Text { anchors.centerIn: parent; text: "‹"; color: Theme.text; font.pixelSize: 14 }
+                            visible: barWin.sideCalOffset !== 0
+                            Layout.preferredHeight: 20; Layout.preferredWidth: todayChipTxt.implicitWidth + 14; radius: 10
+                            color: Theme.surface; border.width: 1; border.color: Theme.border
+                            Text {
+                                id: todayChipTxt; anchors.centerIn: parent
+                                text: "Today"; color: Theme.accent; font.pixelSize: 9; font.weight: Font.DemiBold
+                            }
+                            MouseArea {
+                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                onClicked: { barWin.sideCalOffset = 0; barWin.selectedDateKey = Qt.formatDate(new Date(), "yyyy-MM-dd") }
+                            }
+                        }
+                        Rectangle {
+                            Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 11; color: Theme.surface
+                            Text { anchors.centerIn: parent; text: "‹"; color: Theme.text; font.pixelSize: 13; font.weight: Font.Bold }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.sideCalOffset -= 1 }
                         }
                         Rectangle {
-                            width: 24; height: 24; radius: 12; color: Theme.surface
-                            Text { anchors.centerIn: parent; text: "›"; color: Theme.text; font.pixelSize: 14 }
+                            Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 11; color: Theme.surface
+                            Text { anchors.centerIn: parent; text: "›"; color: Theme.text; font.pixelSize: 13; font.weight: Font.Bold }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.sideCalOffset += 1 }
-                        }
-                        Rectangle {
-                            width: 26; height: 26; radius: 13; color: Theme.surface; Layout.leftMargin: 4
-                            Text { anchors.centerIn: parent; text: "‹"; color: Theme.text; font.pixelSize: 15 }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.leftCalOpen = false }
                         }
                     }
 
-                    GridLayout {
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: sideCalGrid.implicitHeight
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                            grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType
+                            onWheel: event => {
+                                if (barWin.weekScrollLocked) { event.accepted = true; return }
+                                let dx = event.angleDelta.x
+                                let dy = event.angleDelta.y
+                                let delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy
+                                if (delta === 0) return
+                                barWin.sideCalOffset += (delta > 0 ? -1 : 1)
+                                barWin.weekScrollLocked = true
+                                weekScrollCooldown.restart()
+                                event.accepted = true
+                            }
+                        }
+                        GridLayout {
+                            id: sideCalGrid
+                            width: parent.width
                         Layout.fillWidth: true; columns: 7; rowSpacing: 3; columnSpacing: 2
                         Repeater {
                             model: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
@@ -4454,9 +4899,18 @@ Scope {
                                 color: modelData.isToday ? Theme.accent : (modelData.dateKey === barWin.selectedDateKey ? Theme.surface : "transparent")
                                 Text {
                                     anchors.centerIn: parent
+                                    anchors.verticalCenterOffset: barWin.tasksForDate(modelData.dateKey).length > 0 ? -2 : 0
                                     text: modelData.day
-                                    color: modelData.isToday ? "#000000" : (modelData.inMonth ? Theme.text : "#3F3F46")
+                                    color: modelData.isToday ? "#000000" : (modelData.inMonth ? Theme.text : Theme.muted)
+                                    opacity: modelData.inMonth || modelData.isToday ? 1.0 : 0.4
                                     font.pixelSize: 11; font.weight: modelData.isToday ? Font.Bold : Font.Normal
+                                }
+                                Rectangle {
+                                    visible: barWin.tasksForDate(modelData.dateKey).length > 0
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottom: parent.bottom; anchors.bottomMargin: 3
+                                    width: 4; height: 4; radius: 2
+                                    color: modelData.isToday ? "#000000" : Theme.accent
                                 }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -4464,79 +4918,31 @@ Scope {
                                 }
                             }
                         }
+                        }
                     }
 
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.surface }
 
-                    Text { text: "Tasks · " + barWin.selectedDateKey; color: Theme.muted; font.pixelSize: 11; font.weight: Font.Medium }
-
-                    Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 10; color: Theme.surface
-                        RowLayout {
-                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 6; spacing: 6
-                            TextInput {
-                                id: sideCalTaskInput
-                                Layout.fillWidth: true; color: Theme.text; font.pixelSize: 11; clip: true
-                                Text { text: "Add task or reminder..."; color: "#52525B"; font.pixelSize: 11; visible: parent.text.length === 0 }
-                                Keys.onReturnPressed: {
-                                    if (text.trim() !== "") {
-                                        barWin.addScheduledTask(barWin.selectedDateKey, text.trim(), sideCalTimeInput.text.trim(), true, barWin.sideCalRecurring, barWin.sideCalRemindBefore)
-                                        text = ""
-                                    }
-                                }
-                            }
-                            TextInput {
-                                id: sideCalTimeInput
-                                Layout.preferredWidth: 42; color: Theme.accent; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter
-                                text: Qt.formatTime(clock.date, "HH:mm")
-                            }
-                            Rectangle {
-                                Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12; color: Theme.accent
-                                Text { anchors.centerIn: parent; text: "+"; color: "#000000"; font.pixelSize: 14; font.weight: Font.Bold }
-                                MouseArea {
-                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (sideCalTaskInput.text.trim() !== "") {
-                                            barWin.addScheduledTask(barWin.selectedDateKey, sideCalTaskInput.text.trim(), sideCalTimeInput.text.trim(), true, barWin.sideCalRecurring, barWin.sideCalRemindBefore)
-                                            sideCalTaskInput.text = ""
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Reminder options: Recurring (Once/Daily) + Ring timing (On time/5m/10m before)
                     RowLayout {
                         Layout.fillWidth: true; spacing: 6
+                        Text { text: "Tasks · " + barWin.selectedDateKey; color: Theme.muted; font.pixelSize: 11; font.weight: Font.Medium }
                         Rectangle {
-                            Layout.preferredHeight: 22; Layout.preferredWidth: recLbl.implicitWidth + 16; radius: 11
-                            color: barWin.sideCalRecurring ? Theme.accent : Theme.surface
-                            border.width: 1; border.color: barWin.sideCalRecurring ? Theme.accent : Theme.border
+                            visible: barWin.tasksForDate(barWin.selectedDateKey).length > 0
+                            Layout.preferredHeight: 16; Layout.preferredWidth: cntLbl.implicitWidth + 10; radius: 8
+                            color: Theme.surface
                             Text {
-                                id: recLbl; anchors.centerIn: parent
-                                text: barWin.sideCalRecurring ? "↻ Daily" : "Once"
-                                color: barWin.sideCalRecurring ? "#000000" : Theme.muted
-                                font.pixelSize: 10; font.weight: Font.DemiBold
-                            }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.sideCalRecurring = !barWin.sideCalRecurring }
-                        }
-                        Rectangle {
-                            Layout.preferredHeight: 22; Layout.preferredWidth: befLbl.implicitWidth + 16; radius: 11
-                            color: barWin.sideCalRemindBefore > 0 ? Theme.accent : Theme.surface
-                            border.width: 1; border.color: barWin.sideCalRemindBefore > 0 ? Theme.accent : Theme.border
-                            Text {
-                                id: befLbl; anchors.centerIn: parent
-                                text: barWin.sideCalRemindBefore === 0 ? "On time" : (barWin.sideCalRemindBefore + "m before")
-                                color: barWin.sideCalRemindBefore > 0 ? "#000000" : Theme.muted
-                                font.pixelSize: 10; font.weight: Font.DemiBold
-                            }
-                            MouseArea {
-                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                onClicked: barWin.sideCalRemindBefore = barWin.sideCalRemindBefore === 0 ? 5 : (barWin.sideCalRemindBefore === 5 ? 10 : 0)
+                                id: cntLbl; anchors.centerIn: parent
+                                text: barWin.tasksForDate(barWin.selectedDateKey).length
+                                color: Theme.accent; font.pixelSize: 9; font.weight: Font.Bold
                             }
                         }
                         Item { Layout.fillWidth: true }
+                        Rectangle {
+                            Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 11
+                            color: Theme.surface
+                            Text { anchors.centerIn: parent; text: "+"; color: Theme.accent; font.pixelSize: 14; font.weight: Font.Bold }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.openQuickAdd("events") }
+                        }
                     }
 
                     Item {
@@ -4561,6 +4967,574 @@ Scope {
                                     Text { visible: (modelData.remindBefore || 0) > 0; text: "-" + modelData.remindBefore + "m"; color: Theme.muted; font.pixelSize: 9 }
                                     Text { Layout.fillWidth: true; text: modelData.text; color: modelData.done ? Theme.muted : Theme.text; font.strikeout: !!modelData.done; font.pixelSize: 11; elide: Text.ElideRight }
                                     Text { text: "✕"; color: "#52525B"; font.pixelSize: 10; MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: barWin.removeScheduledTask(barWin.selectedDateKey, index) } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // 6. QUICK ADD DYNAMIC ISLAND WINDOW (GUI Date/Time Scrollers + Slide Tabs)
+    // =========================================================================
+    PanelWindow {
+        id: quickAddWin
+        visible: barWin.quickAddOpen || qaCard.height > 2
+        anchors.top: true; anchors.bottom: true; anchors.left: true; anchors.right: true
+        exclusiveZone: -1
+        color: "transparent"
+        WlrLayershell.namespace: "sane-quick-add"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: barWin.quickAddOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+        // Picker modal state inside the card: "" | "startTime" | "endTime" | "startDate" | "todoTime"
+        property string activePicker: ""
+        property int startHour: 19
+        property int startMin: 30
+        property int endHour: 20
+        property int endMin: 30
+        property int todoHour: 19
+        property int todoMin: 30
+        property string pickedDateKey: barWin.selectedDateKey
+        property int pickerCalOffset: 0
+
+        function pad2(n) { return (n < 10 ? "0" : "") + n }
+        function fmtTime(h, m) { return pad2(h) + ":" + pad2(m) }
+
+        function saveQuickAdd() {
+            if (barWin.quickAddTab === "events") {
+                let title = qaEventTitle.text.trim()
+                if (title === "") return
+                let tm = barWin.quickAddAllDay ? "" : fmtTime(startHour, startMin)
+                barWin.addScheduledTask(pickedDateKey, title, tm, barWin.quickAddSound, barWin.quickAddRepeat !== "Once", barWin.quickAddRemindBefore)
+                qaEventTitle.text = ""
+                activePicker = ""
+                barWin.quickAddOpen = false
+            } else {
+                let title = qaTodoTitle.text.trim()
+                if (title === "") return
+                let copy = barWin.todos.slice()
+                copy.push({
+                    text: title,
+                    done: false,
+                    flagged: barWin.quickAddTodoFlag,
+                    dueTime: barWin.quickAddTodoHasTime ? fmtTime(todoHour, todoMin) : ""
+                })
+                barWin.todos = copy
+                qaTodoTitle.text = ""
+                barWin.quickAddTodoFlag = false
+                activePicker = ""
+                barWin.quickAddOpen = false
+            }
+        }
+
+        function switchTab(tab) {
+            if (barWin.quickAddTab === tab) return
+            activePicker = ""
+            barWin.quickAddTab = tab
+            Qt.callLater(() => {
+                if (tab === "events") qaEventTitle.forceActiveFocus()
+                else qaTodoTitle.forceActiveFocus()
+            })
+        }
+
+        onVisibleChanged: {
+            if (visible && barWin.quickAddOpen) {
+                let now = new Date()
+                startHour = now.getHours()
+                startMin = Math.floor(now.getMinutes() / 5) * 5
+                let endD = new Date(now.getTime() + 3600000)
+                endHour = endD.getHours()
+                endMin = Math.floor(endD.getMinutes() / 5) * 5
+                todoHour = startHour
+                todoMin = startMin
+                pickedDateKey = barWin.selectedDateKey
+                pickerCalOffset = 0
+                activePicker = ""
+            }
+        }
+
+        // Subtle click-outside dimmer
+        Rectangle {
+            anchors.fill: parent
+            color: "#55000000"
+            opacity: barWin.quickAddOpen ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+            MouseArea { anchors.fill: parent; onClicked: { quickAddWin.activePicker = ""; barWin.quickAddOpen = false } }
+        }
+
+        // Concave left/right ears connecting expanded card flush to the top bezel (Island mode)
+        Canvas {
+            visible: !barWin.pillMode && qaCard.height > 8
+            anchors.top: parent.top; anchors.topMargin: 6
+            anchors.right: qaCard.left; anchors.rightMargin: -1
+            width: 22; height: 22; antialiasing: true; renderStrategy: Canvas.Cooperative
+            property color bgCol: Theme.bg
+            onBgColChanged: requestPaint()
+            onPaint: {
+                var ctx = getContext("2d"); ctx.reset(); ctx.fillStyle = Theme.bg.toString()
+                ctx.fillRect(0, 0, 22, 22)
+                ctx.globalCompositeOperation = "destination-out"
+                ctx.beginPath(); ctx.arc(0, 22, 22, 0, Math.PI * 2); ctx.fill()
+            }
+        }
+        Canvas {
+            visible: !barWin.pillMode && qaCard.height > 8
+            anchors.top: parent.top; anchors.topMargin: 6
+            anchors.left: qaCard.right; anchors.leftMargin: -1
+            width: 22; height: 22; antialiasing: true; renderStrategy: Canvas.Cooperative
+            property color bgCol: Theme.bg
+            onBgColChanged: requestPaint()
+            onPaint: {
+                var ctx = getContext("2d"); ctx.reset(); ctx.fillStyle = Theme.bg.toString()
+                ctx.fillRect(0, 0, 22, 22)
+                ctx.globalCompositeOperation = "destination-out"
+                ctx.beginPath(); ctx.arc(22, 22, 22, 0, Math.PI * 2); ctx.fill()
+            }
+        }
+
+        // Card expanding seamlessly FROM the top island / pill
+        Rectangle {
+            id: qaCard
+            anchors.top: parent.top
+            anchors.topMargin: barWin.pillMode ? 6 : 6
+            anchors.horizontalCenter: parent.horizontalCenter
+            readonly property int targetH: {
+                if (!barWin.quickAddOpen) return 0
+                if (quickAddWin.activePicker !== "") return 384
+                return barWin.quickAddTab === "events" ? 404 : 238
+            }
+            width: barWin.quickAddOpen ? 444 : 240
+            height: targetH
+            topLeftRadius: barWin.pillMode ? 24 : 0
+            topRightRadius: barWin.pillMode ? 24 : 0
+            bottomLeftRadius: 28
+            bottomRightRadius: 28
+            color: Theme.bg
+            border.width: barWin.pillMode && barWin.quickAddOpen ? 1 : 0
+            border.color: Theme.border
+            opacity: barWin.quickAddOpen ? 1 : 0
+            clip: true
+
+            Behavior on width  { NumberAnimation { duration: 260; easing.type: Easing.OutExpo } }
+            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 0.65 } }
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+
+            // Swallow clicks inside card + keyboard arrow tab switching
+            MouseArea { anchors.fill: parent }
+            Keys.onLeftPressed: quickAddWin.switchTab("events")
+            Keys.onRightPressed: quickAddWin.switchTab("todos")
+            Keys.onEscapePressed: {
+                if (quickAddWin.activePicker !== "") quickAddWin.activePicker = ""
+                else barWin.quickAddOpen = false
+            }
+
+            Keys.onTabPressed: event => {
+                quickAddWin.switchTab(barWin.quickAddTab === "events" ? "todos" : "events")
+                event.accepted = true
+            }
+            ColumnLayout {
+                anchors.top: parent.top
+                anchors.topMargin: barWin.pillMode ? 18 : 26
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 18
+                anchors.rightMargin: 18
+                spacing: 10
+
+                // Minimal header shown ONLY inside Date/Time picker sub-views
+                RowLayout {
+                    visible: quickAddWin.activePicker !== ""
+                    Layout.fillWidth: true
+                    Text {
+                        text: "‹ Back"
+                        color: Theme.muted; font.pixelSize: 12; font.weight: Font.Medium
+                        MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.activePicker = "" }
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: quickAddWin.activePicker === "startDate" ? "Select Date" : "Select Time"
+                        color: Theme.text; font.pixelSize: 13; font.weight: Font.Bold
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: "Set"
+                        color: Theme.accent; font.pixelSize: 12; font.weight: Font.Bold
+                        MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.activePicker = "" }
+                    }
+                }
+
+                // Segmented switcher with smooth sliding pill
+                Rectangle {
+                    visible: quickAddWin.activePicker === ""
+                    Layout.fillWidth: true; Layout.preferredHeight: 36; radius: 18; color: Theme.surface
+                    Rectangle {
+                        id: segPill
+                        y: 3; height: parent.height - 6
+                        width: (parent.width - 6) / 2
+                        x: barWin.quickAddTab === "events" ? 3 : (3 + width)
+                        radius: 15; color: Theme.accent
+                        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    }
+                    RowLayout {
+                        anchors.fill: parent; anchors.margins: 3; spacing: 0
+                        Item {
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            Text {
+                                anchors.centerIn: parent; text: "Events"
+                                color: barWin.quickAddTab === "events" ? Theme.bg : Theme.muted
+                                font.pixelSize: 12; font.weight: Font.DemiBold
+                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.switchTab("events") }
+                        }
+                        Item {
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            Text {
+                                anchors.centerIn: parent; text: "To-dos"
+                                color: barWin.quickAddTab === "todos" ? Theme.bg : Theme.muted
+                                font.pixelSize: 12; font.weight: Font.DemiBold
+                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.switchTab("todos") }
+                        }
+                    }
+                }
+
+                // ===== SLIDING CONTENT TRACK (Events <-> To-dos) =====
+                Item {
+                    visible: quickAddWin.activePicker === ""
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: barWin.quickAddTab === "events" ? 314 : 148
+                    clip: true
+                    Behavior on Layout.preferredHeight { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+                    Row {
+                        id: slideTrack
+                        x: barWin.quickAddTab === "events" ? 0 : -parent.width
+                        height: parent.height
+                        Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+                        // --- SLIDE 0: EVENTS ---
+                        ColumnLayout {
+                            width: slideTrack.parent.width
+                            spacing: 10
+
+                            Rectangle {
+                                Layout.fillWidth: true; Layout.preferredHeight: 50; radius: 14; color: Theme.surface
+                                TextInput {
+                                    id: qaEventTitle
+                                    anchors.fill: parent; anchors.margins: 14
+                                    color: Theme.text; font.pixelSize: 14; font.weight: Font.Medium
+                                    wrapMode: TextInput.Wrap
+                                    Text { text: "Title"; color: Theme.muted; opacity: 0.6; font.pixelSize: 14; visible: parent.text.length === 0 }
+                                    Keys.onEscapePressed: barWin.quickAddOpen = false
+                                    Keys.onTabPressed: event => { quickAddWin.switchTab("todos"); event.accepted = true }
+                                    Keys.onRightPressed: event => { if (event.modifiers & Qt.AltModifier) quickAddWin.switchTab("todos"); else event.accepted = false }
+                                    Keys.onReturnPressed: event => { quickAddWin.saveQuickAdd(); event.accepted = true }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true; Layout.preferredHeight: barWin.quickAddAllDay ? 72 : 96; radius: 14; color: Theme.surface
+                                ColumnLayout {
+                                    anchors.fill: parent; anchors.margins: 14; spacing: 8
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "All day"; color: Theme.text; font.pixelSize: 13; font.weight: Font.Medium }
+                                        Item { Layout.fillWidth: true }
+                                        Rectangle {
+                                            Layout.preferredWidth: 40; Layout.preferredHeight: 22; radius: 11
+                                            color: barWin.quickAddAllDay ? Theme.accent : Theme.bg
+                                            border.width: 1; border.color: barWin.quickAddAllDay ? Theme.accent : Theme.border
+                                            Rectangle {
+                                                width: 16; height: 16; radius: 8; anchors.verticalCenter: parent.verticalCenter
+                                                x: barWin.quickAddAllDay ? 21 : 3
+                                                color: barWin.quickAddAllDay ? Theme.bg : Theme.muted
+                                                Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                            }
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.quickAddAllDay = !barWin.quickAddAllDay }
+                                        }
+                                    }
+                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.border; opacity: 0.4 }
+                                    RowLayout {
+                                        Layout.fillWidth: true; spacing: 14
+                                        // Start GUI trigger
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 2
+                                            Text { text: "Start"; color: Theme.muted; font.pixelSize: 10 }
+                                            Text {
+                                                visible: !barWin.quickAddAllDay
+                                                text: quickAddWin.fmtTime(quickAddWin.startHour, quickAddWin.startMin)
+                                                color: Theme.text; font.pixelSize: 16; font.weight: Font.Bold
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.activePicker = "startTime" }
+                                            }
+                                            Text {
+                                                text: quickAddWin.pickedDateKey
+                                                color: Theme.accent; font.pixelSize: 11; font.weight: Font.DemiBold
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.activePicker = "startDate" }
+                                            }
+                                        }
+                                        Rectangle { Layout.preferredWidth: 1; Layout.fillHeight: true; color: Theme.border; opacity: 0.4 }
+                                        // End GUI trigger
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 2
+                                            Text { text: "End"; color: Theme.muted; font.pixelSize: 10 }
+                                            Text {
+                                                visible: !barWin.quickAddAllDay
+                                                text: quickAddWin.fmtTime(quickAddWin.endHour, quickAddWin.endMin)
+                                                color: Theme.text; font.pixelSize: 16; font.weight: Font.Bold
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.activePicker = "endTime" }
+                                            }
+                                            Text {
+                                                text: quickAddWin.pickedDateKey
+                                                color: Theme.muted; font.pixelSize: 11
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.activePicker = "startDate" }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true; Layout.preferredHeight: 36; radius: 12; color: Theme.surface
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+                                    Text { text: "Repeat"; color: Theme.text; font.pixelSize: 12; font.weight: Font.Medium }
+                                    Item { Layout.fillWidth: true }
+                                    Text { text: barWin.quickAddRepeat + "  ›"; color: Theme.accent; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: barWin.quickAddRepeat = barWin.quickAddRepeat === "Once" ? "Daily" : (barWin.quickAddRepeat === "Daily" ? "Weekly" : "Once")
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true; Layout.preferredHeight: 36; radius: 12; color: Theme.surface
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+                                    Text { text: "Reminder"; color: Theme.text; font.pixelSize: 12; font.weight: Font.Medium }
+                                    Item { Layout.fillWidth: true }
+                                    Text {
+                                        text: barWin.quickAddRemindBefore === 0 ? "On time  ›" : (barWin.quickAddRemindBefore + "m before  ›")
+                                        color: Theme.accent; font.pixelSize: 12; font.weight: Font.DemiBold
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: barWin.quickAddRemindBefore = barWin.quickAddRemindBefore === 0 ? 5 : (barWin.quickAddRemindBefore === 5 ? 10 : (barWin.quickAddRemindBefore === 10 ? 15 : 0))
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true; Layout.preferredHeight: 36; radius: 12; color: Theme.surface
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+                                    Text { text: "Sound alert"; color: Theme.text; font.pixelSize: 12; font.weight: Font.Medium }
+                                    Item { Layout.fillWidth: true }
+                                    Rectangle {
+                                        Layout.preferredWidth: 38; Layout.preferredHeight: 20; radius: 10
+                                        color: barWin.quickAddSound ? Theme.accent : Theme.bg
+                                        border.width: 1; border.color: barWin.quickAddSound ? Theme.accent : Theme.border
+                                        Rectangle {
+                                            width: 14; height: 14; radius: 7; anchors.verticalCenter: parent.verticalCenter
+                                            x: barWin.quickAddSound ? 21 : 3
+                                            color: barWin.quickAddSound ? Theme.bg : Theme.muted
+                                            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                        }
+                                    }
+                                }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.quickAddSound = !barWin.quickAddSound }
+                            }
+                        }
+
+                        // --- SLIDE 1: TO-DOS ---
+                        ColumnLayout {
+                            width: slideTrack.parent.width
+                            spacing: 12
+
+                            Rectangle {
+                                Layout.fillWidth: true; Layout.preferredHeight: 138; radius: 16; color: Theme.surface
+                                ColumnLayout {
+                                    anchors.fill: parent; anchors.margins: 16; spacing: 10
+                                    TextInput {
+                                        id: qaTodoTitle
+                                        Layout.fillWidth: true; Layout.fillHeight: true
+                                        color: Theme.text; font.pixelSize: 16; font.weight: Font.Medium
+                                        wrapMode: TextInput.Wrap
+                                        Text { text: "New to-do"; color: Theme.muted; opacity: 0.6; font.pixelSize: 16; visible: parent.text.length === 0 }
+                                        Keys.onEscapePressed: barWin.quickAddOpen = false
+                                        Keys.onTabPressed: event => { quickAddWin.switchTab("events"); event.accepted = true }
+                                        Keys.onLeftPressed: event => { if (event.modifiers & Qt.AltModifier) quickAddWin.switchTab("events"); else event.accepted = false }
+                                        Keys.onReturnPressed: event => {
+                                            if (!(event.modifiers & Qt.ShiftModifier)) { quickAddWin.saveQuickAdd(); event.accepted = true }
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true; spacing: 10
+                                        Rectangle {
+                                            visible: barWin.quickAddTodoHasTime
+                                            Layout.preferredHeight: 28; Layout.preferredWidth: todoTimeRow.implicitWidth + 16; radius: 14; color: Theme.bg
+                                            RowLayout {
+                                                id: todoTimeRow; anchors.centerIn: parent; spacing: 6
+                                                Text { text: "󰃭"; color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: 12 }
+                                                Text {
+                                                    text: quickAddWin.fmtTime(quickAddWin.todoHour, quickAddWin.todoMin)
+                                                    color: Theme.text; font.pixelSize: 11; font.weight: Font.DemiBold
+                                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.activePicker = "todoTime" }
+                                                }
+                                                Text {
+                                                    text: "×"; color: Theme.muted; font.pixelSize: 13
+                                                    MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: barWin.quickAddTodoHasTime = false }
+                                                }
+                                            }
+                                        }
+                                        Rectangle {
+                                            visible: !barWin.quickAddTodoHasTime
+                                            Layout.preferredHeight: 28; Layout.preferredWidth: 28; radius: 14; color: Theme.bg
+                                            Text { anchors.centerIn: parent; text: "󰃭"; color: Theme.muted; font.family: Theme.monoFont; font.pixelSize: 12 }
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: barWin.quickAddTodoHasTime = true }
+                                        }
+                                        Text {
+                                            text: "⚑"; color: barWin.quickAddTodoFlag ? Theme.accent : Theme.muted; font.pixelSize: 15
+                                            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: barWin.quickAddTodoFlag = !barWin.quickAddTodoFlag }
+                                        }
+                                        Rectangle { width: 14; height: 14; radius: 7; color: Theme.accent; border.width: 2; border.color: Theme.bg }
+                                        Item { Layout.fillWidth: true }
+                                        Text { text: "← / → tabs"; color: Theme.muted; opacity: 0.45; font.pixelSize: 10 }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ===== GUI TIME SCROLLER PICKER (Web-style wheel columns) =====
+                Rectangle {
+                    visible: quickAddWin.activePicker === "startTime" || quickAddWin.activePicker === "endTime" || quickAddWin.activePicker === "todoTime"
+                    Layout.fillWidth: true; Layout.preferredHeight: 286; radius: 16; color: Theme.surface
+                    ColumnLayout {
+                        anchors.fill: parent; anchors.margins: 18; spacing: 14
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: {
+                                if (quickAddWin.activePicker === "startTime") return quickAddWin.fmtTime(quickAddWin.startHour, quickAddWin.startMin)
+                                if (quickAddWin.activePicker === "endTime")   return quickAddWin.fmtTime(quickAddWin.endHour, quickAddWin.endMin)
+                                return quickAddWin.fmtTime(quickAddWin.todoHour, quickAddWin.todoMin)
+                            }
+                            color: Theme.accent; font.pixelSize: 28; font.weight: Font.Bold
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; Layout.fillHeight: true; spacing: 18
+                            // Hour scroller
+                            Rectangle {
+                                Layout.fillWidth: true; Layout.fillHeight: true; radius: 14; color: Theme.bg; clip: true
+                                ListView {
+                                    anchors.fill: parent; anchors.margins: 6; spacing: 4; clip: true
+                                    model: 24
+                                    delegate: Rectangle {
+                                        width: ListView.view.width; height: 34; radius: 10
+                                        readonly property int curH: quickAddWin.activePicker === "startTime" ? quickAddWin.startHour : (quickAddWin.activePicker === "endTime" ? quickAddWin.endHour : quickAddWin.todoHour)
+                                        color: index === curH ? Theme.accent : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent; text: quickAddWin.pad2(index)
+                                            color: index === curH ? Theme.bg : Theme.text
+                                            font.pixelSize: 14; font.weight: index === curH ? Font.Bold : Font.Normal
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (quickAddWin.activePicker === "startTime") quickAddWin.startHour = index
+                                                else if (quickAddWin.activePicker === "endTime") quickAddWin.endHour = index
+                                                else quickAddWin.todoHour = index
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Text { text: ":"; color: Theme.muted; font.pixelSize: 24; font.weight: Font.Bold }
+                            // Minute scroller (5-min steps)
+                            Rectangle {
+                                Layout.fillWidth: true; Layout.fillHeight: true; radius: 14; color: Theme.bg; clip: true
+                                ListView {
+                                    anchors.fill: parent; anchors.margins: 6; spacing: 4; clip: true
+                                    model: 12
+                                    delegate: Rectangle {
+                                        width: ListView.view.width; height: 34; radius: 10
+                                        readonly property int mVal: index * 5
+                                        readonly property int curM: quickAddWin.activePicker === "startTime" ? quickAddWin.startMin : (quickAddWin.activePicker === "endTime" ? quickAddWin.endMin : quickAddWin.todoMin)
+                                        color: mVal === curM ? Theme.accent : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent; text: quickAddWin.pad2(mVal)
+                                            color: mVal === curM ? Theme.bg : Theme.text
+                                            font.pixelSize: 14; font.weight: mVal === curM ? Font.Bold : Font.Normal
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (quickAddWin.activePicker === "startTime") quickAddWin.startMin = mVal
+                                                else if (quickAddWin.activePicker === "endTime") quickAddWin.endMin = mVal
+                                                else quickAddWin.todoMin = mVal
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ===== GUI DATE PICKER (Compact Calendar Grid) =====
+                Rectangle {
+                    visible: quickAddWin.activePicker === "startDate"
+                    Layout.fillWidth: true; Layout.preferredHeight: 286; radius: 16; color: Theme.surface
+                    ColumnLayout {
+                        anchors.fill: parent; anchors.margins: 16; spacing: 10
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: {
+                                    let d = new Date()
+                                    return Qt.formatDate(new Date(d.getFullYear(), d.getMonth() + quickAddWin.pickerCalOffset, 15), "MMMM yyyy")
+                                }
+                                color: Theme.text; font.pixelSize: 14; font.weight: Font.Bold
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13; color: Theme.bg
+                                Text { anchors.centerIn: parent; text: "‹"; color: Theme.text; font.pixelSize: 14; font.weight: Font.Bold }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.pickerCalOffset -= 1 }
+                            }
+                            Rectangle {
+                                Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13; color: Theme.bg
+                                Text { anchors.centerIn: parent; text: "›"; color: Theme.text; font.pixelSize: 14; font.weight: Font.Bold }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: quickAddWin.pickerCalOffset += 1 }
+                            }
+                        }
+                        GridLayout {
+                            Layout.fillWidth: true; columns: 7; rowSpacing: 4; columnSpacing: 4
+                            Repeater {
+                                model: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+                                Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.muted; font.pixelSize: 10; font.weight: Font.DemiBold }
+                            }
+                            Repeater {
+                                model: barWin.sideCalCells(quickAddWin.pickerCalOffset)
+                                Rectangle {
+                                    Layout.fillWidth: true; Layout.preferredHeight: 32; radius: 16
+                                    color: modelData.dateKey === quickAddWin.pickedDateKey ? Theme.accent : (modelData.isToday ? Theme.bg : "transparent")
+                                    border.width: modelData.isToday && modelData.dateKey !== quickAddWin.pickedDateKey ? 1 : 0
+                                    border.color: Theme.accent
+                                    Text {
+                                        anchors.centerIn: parent; text: modelData.day
+                                        color: modelData.dateKey === quickAddWin.pickedDateKey ? Theme.bg : (modelData.inMonth ? Theme.text : Theme.muted)
+                                        opacity: modelData.inMonth ? 1.0 : 0.38
+                                        font.pixelSize: 11; font.weight: modelData.dateKey === quickAddWin.pickedDateKey ? Font.Bold : Font.Normal
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                        onClicked: { quickAddWin.pickedDateKey = modelData.dateKey; quickAddWin.activePicker = "" }
+                                    }
                                 }
                             }
                         }

@@ -13,7 +13,15 @@
     "border": "#50E4E4E7",
     "accent": "#FFFFFF",
     "text": "#F8FAFC",
-    "muted": "#949AA6"
+    "muted": "#949AA6",
+    "light": {
+      "bg": "#D6D8DC",
+      "surface": "#C4C7CE",
+      "border": "#381B1D22",
+      "accent": "#1B1D22",
+      "text": "#14161A",
+      "muted": "#4D525C"
+    }
   },
   {
     "id": "skulls-cape",
@@ -29,7 +37,15 @@
     "border": "#4DFFFFFF",
     "accent": "#FFFFFF",
     "text": "#FFFFFF",
-    "muted": "#9A9AA2"
+    "muted": "#9A9AA2",
+    "light": {
+      "bg": "#E2E2E4",
+      "surface": "#D0D0D4",
+      "border": "#38111114",
+      "accent": "#111114",
+      "text": "#0E0E10",
+      "muted": "#4A4A52"
+    }
   },
   {
     "id": "moonlit-field",
@@ -45,7 +61,15 @@
     "border": "#4DCBD5E1",
     "accent": "#E2E8F0",
     "text": "#F8FAFC",
-    "muted": "#8A92A0"
+    "muted": "#8A92A0",
+    "light": {
+      "bg": "#C8CDD4",
+      "surface": "#B5BBC5",
+      "border": "#381E2530",
+      "accent": "#2A3648",
+      "text": "#13171F",
+      "muted": "#47505E"
+    }
   },
   {
     "id": "mountains-portrait",
@@ -56,12 +80,20 @@
     "themeCat": "Manga",
     "themeOrder": 3,
     "wallpaper": "/home/xal/Downloads/wallpapers/mountains_potrait.png",
-    "bg": "#0A0B0D",
-    "surface": "#17191C",
-    "border": "#4DE5E7EB",
-    "accent": "#F3F4F6",
-    "text": "#FFFFFF",
-    "muted": "#9196A0"
+    "bg": "#4D4D4D",
+    "surface": "#5D5D5D",
+    "border": "#55000000",
+    "accent": "#000000",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#D4D5D8",
+      "surface": "#C2C4C9",
+      "border": "#381C1D21",
+      "accent": "#202226",
+      "text": "#111214",
+      "muted": "#4A4D55"
+    }
   },
   {
     "id": "girl-sword",
@@ -72,12 +104,20 @@
     "themeCat": "Manga",
     "themeOrder": 4,
     "wallpaper": "/home/xal/Downloads/wallpapers/girl_with_sword.png",
-    "bg": "#1A0E10",
-    "surface": "#291619",
-    "border": "#60E63946",
-    "accent": "#FF4252",
-    "text": "#FFF2F3",
-    "muted": "#BD8D92"
+    "bg": "#1F2023",
+    "surface": "#2F3033",
+    "border": "#55B3B4B5",
+    "accent": "#B3B4B5",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#E4E5E8",
+      "surface": "#D3D5DA",
+      "border": "#38B81D2E",
+      "accent": "#B81D2E",
+      "text": "#191A1D",
+      "muted": "#4F535C"
+    }
   },
   {
     "id": "golden-crops",
@@ -93,7 +133,15 @@
     "border": "#5CE5CA80",
     "accent": "#E8C97E",
     "text": "#FAF5E8",
-    "muted": "#B8A883"
+    "muted": "#B8A883",
+    "light": {
+      "bg": "#E5D7AB",
+      "surface": "#D6C592",
+      "border": "#3885611B",
+      "accent": "#85611B",
+      "text": "#241E12",
+      "muted": "#5E5236"
+    }
   },
   {
     "id": "fullmetal",
@@ -109,7 +157,15 @@
     "border": "#5CE05248",
     "accent": "#E65A4F",
     "text": "#F2F6FA",
-    "muted": "#92A4B8"
+    "muted": "#92A4B8",
+    "light": {
+      "bg": "#C6D9EA",
+      "surface": "#B2CADF",
+      "border": "#38B83227",
+      "accent": "#B83227",
+      "text": "#13202E",
+      "muted": "#3D556E"
+    }
   },
   {
     "id": "eye-in-red",
@@ -125,7 +181,15 @@
     "border": "#66EF233C",
     "accent": "#FF3B4E",
     "text": "#FFF0F0",
-    "muted": "#C48288"
+    "muted": "#C48288",
+    "light": {
+      "bg": "#DFC2C4",
+      "surface": "#CEAAAC",
+      "border": "#38A81825",
+      "accent": "#A81825",
+      "text": "#21090B",
+      "muted": "#63383B"
+    }
   },
   {
     "id": "dandadan",
@@ -136,12 +200,20 @@
     "themeCat": "Colourful",
     "themeOrder": 3,
     "wallpaper": "/home/xal/Downloads/wallpapers/dandanadan.png",
-    "bg": "#201624",
-    "surface": "#2F2136",
-    "border": "#5CE84F7A",
-    "accent": "#FF5C8A",
-    "text": "#FDF2F8",
-    "muted": "#B393BA"
+    "bg": "#1D1D1D",
+    "surface": "#2D2D2D",
+    "border": "#60C91C2B",
+    "accent": "#C91C2B",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#D4CED4",
+      "surface": "#C2BAC2",
+      "border": "#38A61829",
+      "accent": "#A61829",
+      "text": "#1B191C",
+      "muted": "#544C54"
+    }
   },
   {
     "id": "girl-skull",
@@ -152,12 +224,20 @@
     "themeCat": "Colourful",
     "themeOrder": 0,
     "wallpaper": "/home/xal/Downloads/wallpapers/girl_with_skull.jpg",
-    "bg": "#1B1424",
-    "surface": "#291E36",
-    "border": "#5CFF477E",
-    "accent": "#FF4F87",
-    "text": "#F8F2FC",
-    "muted": "#A694BA"
+    "bg": "#0E1713",
+    "surface": "#16241E",
+    "border": "#55C93B72",
+    "accent": "#C93B72",
+    "text": "#F7F0F3",
+    "muted": "#9EABA4",
+    "light": {
+      "bg": "#C7D8DC",
+      "surface": "#B2C8CD",
+      "border": "#38A82258",
+      "accent": "#A82258",
+      "text": "#0F1C1A",
+      "muted": "#3F5959"
+    }
   },
   {
     "id": "cherry-pond",
@@ -168,12 +248,20 @@
     "themeCat": "Colourful",
     "themeOrder": 1,
     "wallpaper": "/home/xal/Downloads/wallpapers/cherry_blossoms_with_pond.png",
-    "bg": "#19212E",
-    "surface": "#243042",
-    "border": "#5CE64848",
-    "accent": "#EF4D4D",
-    "text": "#F4F7FC",
-    "muted": "#96A6BA"
+    "bg": "#54413C",
+    "surface": "#64514C",
+    "border": "#5CE63242",
+    "accent": "#E63242",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#CED9E0",
+      "surface": "#BAC9D3",
+      "border": "#38C42230",
+      "accent": "#C42230",
+      "text": "#1E1918",
+      "muted": "#4E5B66"
+    }
   },
   {
     "id": "girl-masks",
@@ -184,12 +272,20 @@
     "themeCat": "Colourful",
     "themeOrder": 2,
     "wallpaper": "/home/xal/Downloads/wallpapers/girl_with_masks.jpg",
-    "bg": "#182636",
-    "surface": "#23374D",
-    "border": "#5C68D8E6",
-    "accent": "#FF7AA8",
-    "text": "#F4FAFC",
-    "muted": "#8FB0C9"
+    "bg": "#0C203E",
+    "surface": "#1C304E",
+    "border": "#5583EDFB",
+    "accent": "#83EDFB",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#C1E4F4",
+      "surface": "#A7D6EC",
+      "border": "#381E3FA8",
+      "accent": "#1E3FA8",
+      "text": "#0C1E38",
+      "muted": "#3B5B7E"
+    }
   },
   {
     "id": "mono-abstract",
@@ -205,7 +301,15 @@
     "border": "#4DFFFFFF",
     "accent": "#FFFFFF",
     "text": "#FFFFFF",
-    "muted": "#9E9EA8"
+    "muted": "#9E9EA8",
+    "light": {
+      "bg": "#DCDDE0",
+      "surface": "#C9CBD0",
+      "border": "#38282A30",
+      "accent": "#282A30",
+      "text": "#16171A",
+      "muted": "#4D5059"
+    }
   },
   {
     "id": "joining-dots",
@@ -221,7 +325,15 @@
     "border": "#44FFFFFF",
     "accent": "#FFFFFF",
     "text": "#FFFFFF",
-    "muted": "#8C8C96"
+    "muted": "#8C8C96",
+    "light": {
+      "bg": "#CFD1D5",
+      "surface": "#BDC0C6",
+      "border": "#38202228",
+      "accent": "#202228",
+      "text": "#121316",
+      "muted": "#4B4F58"
+    }
   },
   {
     "id": "fencing-guys",
@@ -232,12 +344,20 @@
     "themeCat": "Mono",
     "themeOrder": 2,
     "wallpaper": "/home/xal/Downloads/wallpapers/fencing_guys.jpg",
-    "bg": "#232426",
-    "surface": "#313336",
-    "border": "#50E4E4E7",
-    "accent": "#FFFFFF",
-    "text": "#FAFAFA",
-    "muted": "#A8ACB3"
+    "bg": "#050913",
+    "surface": "#151923",
+    "border": "#554E4C4C",
+    "accent": "#4E4C4C",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#D8D9DB",
+      "surface": "#C6C8CC",
+      "border": "#38363940",
+      "accent": "#363940",
+      "text": "#1A1C20",
+      "muted": "#4E525B"
+    }
   },
   {
     "id": "pastel-mono",
@@ -248,12 +368,20 @@
     "themeCat": "Mono",
     "themeOrder": 1,
     "wallpaper": "/home/xal/Downloads/wallpapers/abstract_pastel_monochrome.png",
-    "bg": "#1C1B1E",
-    "surface": "#2A282D",
-    "border": "#4DD8D3CE",
-    "accent": "#E8E3DC",
-    "text": "#FAF9F7",
-    "muted": "#A39E96"
+    "bg": "#141416",
+    "surface": "#242426",
+    "border": "#55D1CBBE",
+    "accent": "#D1CBBE",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#DDD7CE",
+      "surface": "#CDC5B9",
+      "border": "#384F463B",
+      "accent": "#4F463B",
+      "text": "#1C1A17",
+      "muted": "#595248"
+    }
   },
   {
     "id": "white-truck",
@@ -264,12 +392,20 @@
     "themeCat": "Mono",
     "themeOrder": 3,
     "wallpaper": "/home/xal/Downloads/wallpapers/white_truck.png",
-    "bg": "#1E2024",
-    "surface": "#2C2F35",
-    "border": "#4DD4D8E0",
-    "accent": "#F4F4F5",
-    "text": "#FFFFFF",
-    "muted": "#9DA2AC"
+    "bg": "#020202",
+    "surface": "#121212",
+    "border": "#55888A8B",
+    "accent": "#888A8B",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#D4D6D9",
+      "surface": "#C2C5CA",
+      "border": "#38363A42",
+      "accent": "#363A42",
+      "text": "#17191C",
+      "muted": "#4C5058"
+    }
   },
   {
     "id": "green-leaves",
@@ -285,7 +421,15 @@
     "border": "#594EA88B",
     "accent": "#5AD1A4",
     "text": "#ECFDF5",
-    "muted": "#86B3A2"
+    "muted": "#86B3A2",
+    "light": {
+      "bg": "#BFD6CC",
+      "surface": "#A9C5B9",
+      "border": "#381A684C",
+      "accent": "#1A684C",
+      "text": "#0F211B",
+      "muted": "#39594D"
+    }
   },
   {
     "id": "complex-machine",
@@ -301,7 +445,15 @@
     "border": "#55C8B078",
     "accent": "#D9BE7A",
     "text": "#F7F3E9",
-    "muted": "#A6987A"
+    "muted": "#A6987A",
+    "light": {
+      "bg": "#D6CCB4",
+      "surface": "#C6B99A",
+      "border": "#387A5B26",
+      "accent": "#7A5B26",
+      "text": "#1E1A12",
+      "muted": "#594E38"
+    }
   },
   {
     "id": "woman-glasses",
@@ -317,7 +469,15 @@
     "border": "#4DD4D4D8",
     "accent": "#F4F4F5",
     "text": "#FFFFFF",
-    "muted": "#94949C"
+    "muted": "#94949C",
+    "light": {
+      "bg": "#E2E2E4",
+      "surface": "#D0D0D4",
+      "border": "#3818181C",
+      "accent": "#18181C",
+      "text": "#111113",
+      "muted": "#4E4E56"
+    }
   },
   {
     "id": "side-profile",
@@ -328,12 +488,20 @@
     "themeCat": "Mono",
     "themeOrder": 7,
     "wallpaper": "/home/xal/Downloads/wallpapers/side_profile_of_a_girl_wearing_glasses.png",
-    "bg": "#181715",
-    "surface": "#262421",
-    "border": "#4DC7C2B8",
-    "accent": "#E6E1D6",
-    "text": "#FAF8F5",
-    "muted": "#A09A8E"
+    "bg": "#171913",
+    "surface": "#272923",
+    "border": "#55B1B3AC",
+    "accent": "#B1B3AC",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#D8DAD2",
+      "surface": "#C6C9BE",
+      "border": "#382B3024",
+      "accent": "#2B3024",
+      "text": "#181A14",
+      "muted": "#4C5043"
+    }
   },
   {
     "id": "girl-praying",
@@ -344,12 +512,20 @@
     "themeCat": "Mono",
     "themeOrder": 8,
     "wallpaper": "/home/xal/Downloads/wallpapers/monochrome_girl_praying.png",
-    "bg": "#12141A",
-    "surface": "#1E222B",
-    "border": "#4DCBD5E1",
-    "accent": "#DCE4F0",
-    "text": "#F8FAFC",
-    "muted": "#8D96A8"
+    "bg": "#F0F0F0",
+    "surface": "#DEDEDE",
+    "border": "#55595959",
+    "accent": "#595959",
+    "text": "#141619",
+    "muted": "#555A64",
+    "light": {
+      "bg": "#E2E4E7",
+      "surface": "#D0D3D8",
+      "border": "#383A404A",
+      "accent": "#3A404A",
+      "text": "#191C20",
+      "muted": "#525864"
+    }
   },
   {
     "id": "silver-black",
@@ -360,28 +536,44 @@
     "themeCat": "Mono",
     "themeOrder": 4,
     "wallpaper": "/home/xal/Downloads/wallpapers/silver&black_girl_laying_sweater.png",
-    "bg": "#1A1C20",
-    "surface": "#272A30",
-    "border": "#52E85C4A",
-    "accent": "#F0604A",
+    "bg": "#050913",
+    "surface": "#151923",
+    "border": "#554E4C4C",
+    "accent": "#4E4C4C",
     "text": "#F5F7FA",
-    "muted": "#949BA8"
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#CFD3DA",
+      "surface": "#BCC2CB",
+      "border": "#38B83B2A",
+      "accent": "#B83B2A",
+      "text": "#12161E",
+      "muted": "#48505E"
+    }
   },
   {
     "id": "city-map",
     "name": "City Map",
     "category": "Mono",
-    "wallCat": "Art",
-    "wallOrder": 4,
+    "wallCat": "Abstract",
+    "wallOrder": 7,
     "themeCat": "Mono",
     "themeOrder": 5,
     "wallpaper": "/home/xal/Downloads/wallpapers/a_map_of_a_city.jpg",
-    "bg": "#1F2124",
-    "surface": "#2D3035",
-    "border": "#4DCBD0D8",
-    "accent": "#F1F5F9",
-    "text": "#FFFFFF",
-    "muted": "#9DA3AE"
+    "bg": "#000000",
+    "surface": "#101010",
+    "border": "#558E8F8F",
+    "accent": "#8E8F8F",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#D9DADB",
+      "surface": "#C7C9CC",
+      "border": "#382C2F34",
+      "accent": "#2C2F34",
+      "text": "#121315",
+      "muted": "#4E5158"
+    }
   },
   {
     "id": "whale-girl",
@@ -392,12 +584,20 @@
     "themeCat": "",
     "themeOrder": 999,
     "wallpaper": "/home/xal/Downloads/wallpapers/whale_with_a_girl.png",
-    "bg": "#172126",
-    "surface": "#223138",
-    "border": "#557EB5CC",
-    "accent": "#84C2DB",
-    "text": "#F0F6F8",
-    "muted": "#91ABB5"
+    "bg": "#161E21",
+    "surface": "#262E31",
+    "border": "#558195A0",
+    "accent": "#8195A0",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#C0CFD6",
+      "surface": "#AABCC6",
+      "border": "#3825536B",
+      "accent": "#25536B",
+      "text": "#152026",
+      "muted": "#425965"
+    }
   },
   {
     "id": "green-stickman",
@@ -408,12 +608,20 @@
     "themeCat": "Green",
     "themeOrder": 1,
     "wallpaper": "/home/xal/Downloads/wallpapers/green_stickman.png",
-    "bg": "#0F2215",
-    "surface": "#173320",
-    "border": "#5C22C55E",
+    "bg": "#2D0C0C",
+    "surface": "#401212",
+    "border": "#5C3ADE72",
     "accent": "#3ADE72",
-    "text": "#EDFFF2",
-    "muted": "#82B892"
+    "text": "#FFF2F2",
+    "muted": "#C29090",
+    "light": {
+      "bg": "#C1D5C6",
+      "surface": "#ACC5B2",
+      "border": "#38A82222",
+      "accent": "#A82222",
+      "text": "#241010",
+      "muted": "#3F5947"
+    }
   },
   {
     "id": "golden-statue",
@@ -424,12 +632,20 @@
     "themeCat": "Golden",
     "themeOrder": 2,
     "wallpaper": "/home/xal/Downloads/wallpapers/statue_in_golden.png",
-    "bg": "#14110B",
-    "surface": "#211C12",
-    "border": "#5CDFB848",
-    "accent": "#E5C158",
-    "text": "#FAF4E4",
-    "muted": "#AA9870"
+    "bg": "#937140",
+    "surface": "#A38150",
+    "border": "#55242529",
+    "accent": "#242529",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#DBCAA6",
+      "surface": "#CCB68A",
+      "border": "#386F4F18",
+      "accent": "#6F4F18",
+      "text": "#1C1A15",
+      "muted": "#5C5038"
+    }
   },
   {
     "id": "moonlit-beach",
@@ -445,7 +661,15 @@
     "border": "#5C4ED1B0",
     "accent": "#63C5FF",
     "text": "#F2FAF8",
-    "muted": "#8EBAB6"
+    "muted": "#8EBAB6",
+    "light": {
+      "bg": "#BBD8E0",
+      "surface": "#A3C8D3",
+      "border": "#38196280",
+      "accent": "#196280",
+      "text": "#0E2024",
+      "muted": "#3B5963"
+    }
   },
   {
     "id": "ocean-balcony",
@@ -456,12 +680,20 @@
     "themeCat": "",
     "themeOrder": 999,
     "wallpaper": "/home/xal/Downloads/wallpapers/a_view_of_the_ocean_from_a_balcony.jpeg",
-    "bg": "#122436",
-    "surface": "#1C354E",
-    "border": "#5C58B4F2",
-    "accent": "#68C4FA",
-    "text": "#F0F7FF",
-    "muted": "#8EB2D4"
+    "bg": "#1B211E",
+    "surface": "#2B312E",
+    "border": "#557BA3C8",
+    "accent": "#7BA3C8",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#C4DEF5",
+      "surface": "#ABCDE9",
+      "border": "#38195FA3",
+      "accent": "#195FA3",
+      "text": "#132333",
+      "muted": "#3F5D78"
+    }
   },
   {
     "id": "ship-blue",
@@ -472,12 +704,20 @@
     "themeCat": "Blue",
     "themeOrder": 2,
     "wallpaper": "/home/xal/Downloads/wallpapers/ship_in_blue_water.png",
-    "bg": "#10252C",
-    "surface": "#183742",
-    "border": "#5C2DD4BF",
-    "accent": "#3DE0CB",
-    "text": "#ECFEFC",
-    "muted": "#84B5B8"
+    "bg": "#312320",
+    "surface": "#413330",
+    "border": "#559A6354",
+    "accent": "#9A6354",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#A9DCE0",
+      "surface": "#8ECECF",
+      "border": "#386B3828",
+      "accent": "#6B3828",
+      "text": "#1C1816",
+      "muted": "#3A5A5C"
+    }
   },
   {
     "id": "bluish-green",
@@ -488,12 +728,20 @@
     "themeCat": "Blue",
     "themeOrder": 0,
     "wallpaper": "/home/xal/Downloads/wallpapers/bluish_green_scenary.png",
-    "bg": "#15262E",
-    "surface": "#1F3742",
-    "border": "#594CC7C4",
-    "accent": "#5CD6D0",
-    "text": "#EFFDFC",
-    "muted": "#8CB3BA"
+    "bg": "#223734",
+    "surface": "#324744",
+    "border": "#553CB4BF",
+    "accent": "#3CB4BF",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#BBE0DE",
+      "surface": "#A2D1CF",
+      "border": "#38156E75",
+      "accent": "#156E75",
+      "text": "#142625",
+      "muted": "#3C5E5D"
+    }
   },
   {
     "id": "flying-ship",
@@ -509,7 +757,15 @@
     "border": "#597AD496",
     "accent": "#82E09A",
     "text": "#F2FBF4",
-    "muted": "#96C2A2"
+    "muted": "#96C2A2",
+    "light": {
+      "bg": "#BCE4CE",
+      "surface": "#A3D7BA",
+      "border": "#381F6B43",
+      "accent": "#1F6B43",
+      "text": "#14261E",
+      "muted": "#3B5E4B"
+    }
   },
   {
     "id": "foggy-buildings",
@@ -525,7 +781,15 @@
     "border": "#55949D96",
     "accent": "#C7CCC4",
     "text": "#F2F4F0",
-    "muted": "#8E9690"
+    "muted": "#8E9690",
+    "light": {
+      "bg": "#C8CECC",
+      "surface": "#B4BCB9",
+      "border": "#38334A43",
+      "accent": "#334A43",
+      "text": "#1A1F1E",
+      "muted": "#485250"
+    }
   },
   {
     "id": "snow-road",
@@ -536,12 +800,20 @@
     "themeCat": "",
     "themeOrder": 999,
     "wallpaper": "/home/xal/Downloads/wallpapers/a_snow_covered_road_with_two_large_machines.jpg",
-    "bg": "#1B222C",
-    "surface": "#27313F",
-    "border": "#55B8CBE0",
-    "accent": "#C8DCF2",
-    "text": "#F2F7FC",
-    "muted": "#95A8BD"
+    "bg": "#31454D",
+    "surface": "#41555D",
+    "border": "#5572808B",
+    "accent": "#72808B",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#CBD5DE",
+      "surface": "#B7C4D0",
+      "border": "#38345773",
+      "accent": "#345773",
+      "text": "#1E2A32",
+      "muted": "#475966"
+    }
   },
   {
     "id": "purple-evening",
@@ -557,7 +829,15 @@
     "border": "#55D4968C",
     "accent": "#E0A092",
     "text": "#F7F2F5",
-    "muted": "#A89AA8"
+    "muted": "#A89AA8",
+    "light": {
+      "bg": "#C7BAC4",
+      "surface": "#B5A5B2",
+      "border": "#388E4A52",
+      "accent": "#8E4A52",
+      "text": "#1E1721",
+      "muted": "#544755"
+    }
   },
   {
     "id": "mono-game",
@@ -570,10 +850,18 @@
     "wallpaper": "/home/xal/Downloads/wallpapers/monochrome_game.png",
     "bg": "#17181B",
     "surface": "#24262A",
-    "border": "#4DA3A6AD",
-    "accent": "#D4D6DC",
+    "border": "#4D7E9E89",
+    "accent": "#7E9E89",
     "text": "#F1F2F4",
-    "muted": "#8D9099"
+    "muted": "#8D9099",
+    "light": {
+      "bg": "#C7C9C7",
+      "surface": "#B4B7B4",
+      "border": "#38385E45",
+      "accent": "#385E45",
+      "text": "#181A18",
+      "muted": "#4B524C"
+    }
   },
   {
     "id": "players-red",
@@ -584,28 +872,44 @@
     "themeCat": "Red",
     "themeOrder": 1,
     "wallpaper": "/home/xal/Downloads/wallpapers/players_red.png",
-    "bg": "#260908",
-    "surface": "#3B0E0C",
-    "border": "#66FF2E1F",
-    "accent": "#FF3824",
-    "text": "#FFF2F0",
-    "muted": "#C48A82"
+    "bg": "#0B1C12",
+    "surface": "#1B2C22",
+    "border": "#66FF2E2E",
+    "accent": "#FF2E2E",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#D8B8B8",
+      "surface": "#C7A1A1",
+      "border": "#38B51D1D",
+      "accent": "#B51D1D",
+      "text": "#121B15",
+      "muted": "#5C3D3D"
+    }
   },
   {
     "id": "boys-ice",
     "name": "Boys in Ice",
     "category": "Blue",
-    "wallCat": "",
-    "wallOrder": 999,
+    "wallCat": "Art",
+    "wallOrder": 8,
     "themeCat": "Blue",
     "themeOrder": 1,
     "wallpaper": "/home/xal/Downloads/wallpapers/boys_in_blue_ice.png",
-    "bg": "#122238",
-    "surface": "#1C3352",
-    "border": "#5C5CA4F5",
-    "accent": "#70B4FF",
-    "text": "#F0F6FF",
-    "muted": "#8DAFD4"
+    "bg": "#081E3D",
+    "surface": "#182E4D",
+    "border": "#55AFBBB0",
+    "accent": "#AFBBB0",
+    "text": "#F5F7FA",
+    "muted": "#A3AAB8",
+    "light": {
+      "bg": "#B8CDE5",
+      "surface": "#A0BAD8",
+      "border": "#381E4FA8",
+      "accent": "#1E4FA8",
+      "text": "#0C1C36",
+      "muted": "#3A5273"
+    }
   },
   {
     "id": "assassin-girl",
@@ -621,7 +925,15 @@
     "border": "#5CE0553F",
     "accent": "#E85D45",
     "text": "#F3F6FA",
-    "muted": "#94A0AD"
+    "muted": "#94A0AD",
+    "light": {
+      "bg": "#CCD0D4",
+      "surface": "#B8BEC4",
+      "border": "#38B23526",
+      "accent": "#B23526",
+      "text": "#171B20",
+      "muted": "#4A525C"
+    }
   },
   {
     "id": "army-leader",
@@ -637,7 +949,15 @@
     "border": "#5CD94E3E",
     "accent": "#E35847",
     "text": "#F7F3F0",
-    "muted": "#A69992"
+    "muted": "#A69992",
+    "light": {
+      "bg": "#D4CBC6",
+      "surface": "#C2B7B0",
+      "border": "#38A43428",
+      "accent": "#A43428",
+      "text": "#1E1816",
+      "muted": "#584C46"
+    }
   },
   {
     "id": "space-window",
@@ -653,7 +973,15 @@
     "border": "#5C8FB5D9",
     "accent": "#D9A773",
     "text": "#F2F6FA",
-    "muted": "#8FA5BD"
+    "muted": "#8FA5BD",
+    "light": {
+      "bg": "#C4D2DF",
+      "surface": "#AEC0D1",
+      "border": "#388B5B2B",
+      "accent": "#8B5B2B",
+      "text": "#141D28",
+      "muted": "#445566"
+    }
   },
   {
     "id": "black-wolves",
@@ -669,6 +997,14 @@
     "border": "#66FF2448",
     "accent": "#FF2E54",
     "text": "#FFF0F3",
-    "muted": "#B5828C"
+    "muted": "#B5828C",
+    "light": {
+      "bg": "#DFDFE2",
+      "surface": "#CCCCD1",
+      "border": "#38B8183A",
+      "accent": "#B8183A",
+      "text": "#120A0C",
+      "muted": "#52464A"
+    }
   }
 ]
